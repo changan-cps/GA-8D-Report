@@ -1,0 +1,43 @@
+# Supabase's free plan pauses a project after 7 days without use.
+# This calls the database every 3 days so the shared 8D reports stay online.
+# If the project is already paused, the run fails, and GitHub emails the repo owner:
+# then open supabase.com/dashboard, choose the ga-8d project and select Restore.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 2 */3 * *"   # 02:17 UTC (09:17 Thailand) every 3rd day
+  workflow_dispatch:          # "Run workflow" button on the Actions tab, for a manual check
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+
+      - name: Call the database
+        run: |
+          # The project address and public key are the ones the website already uses (config.js).
+          URL=$(sed -n 's/.*supabaseUrl: *"\([^"]*\)".*/\1/p' config.js)
+          KEY=$(sed -n 's/.*supabaseAnonKey: *"\([^"]*\)".*/\1/p' config.js)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "config.js has no Supabase settings; nothing to keep awake."
+            exit 0
+          fi
+          # A read of the reports table reaches Postgres. Without the team key it is refused (401),
+          # which is expected: the call itself is what counts as activity.
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            "$URL/rest/v1/reports?select=id&limit=1" || true)
+          echo "Supabase answered HTTP $CODE"
+          case "$CODE" in
+            2??|401|403|404) echo "Database is awake." ;;
+            *) echo "::error::Supabase did not answer normally (HTTP $CODE). The project may be paused: open supabase.com/dashboard, choose ga-8d and select Restore."; exit 1 ;;
+          esac
