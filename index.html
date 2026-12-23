@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.GA8D_BUILD="36e4438763";(function(){var B=window.GA8D_BUILD,first=true;function go(v){var u=new URL(location.href);u.searchParams.set("v",v);location.replace(u.toString())}function offer(v){if(document.getElementById("ga8d-new"))return;var d=document.createElement("div");d.id="ga8d-new";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#17212e;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";d.innerHTML="<span>A new version of the 8D site is ready.</span><button type=\"button\" style=\"font:inherit;font-weight:600;border:0;border-radius:6px;padding:6px 12px;cursor:pointer\">Reload</button>";d.querySelector("button").onclick=function(){go(v)};document.body.appendChild(d)}function check(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=String(v).trim();if(!/^[0-9a-f]{6,40}$/.test(v)||v===B)return;var k="ga8d-moved-"+v,seen=false;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1")}catch(e){}if(first&&!seen)go(v);else offer(v)}).catch(function(){}).then(function(){first=false})}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(check,600000)})()</script><script src="config.js?v=9af10e66"></script></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.GA8D_BUILD="1588d41f8a";(function(){var B=window.GA8D_BUILD,first=true;function go(v){var u=new URL(location.href);u.searchParams.set("v",v);location.replace(u.toString())}function offer(v){if(document.getElementById("ga8d-new"))return;var d=document.createElement("div");d.id="ga8d-new";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#17212e;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";d.innerHTML="<span>A new version of the 8D site is ready.</span><button type=\"button\" style=\"font:inherit;font-weight:600;border:0;border-radius:6px;padding:6px 12px;cursor:pointer\">Reload</button>";d.querySelector("button").onclick=function(){go(v)};document.body.appendChild(d)}function check(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=String(v).trim();if(!/^[0-9a-f]{6,40}$/.test(v)||v===B)return;var k="ga8d-moved-"+v,seen=false;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1")}catch(e){}if(first&&!seen)go(v);else offer(v)}).catch(function(){}).then(function(){first=false})}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(check,600000)})()</script><script src="config.js?v=9af10e66"></script></head><body>
 <title>8D Report Online Sheet-Assembly Workshop</title>
 <meta name="claude:search" content="A shared 8D problem-solving workspace for a quality team. People open 8D reports, work through D0 to D8 with process questions, fishbone and 5-Why root cause analysis, track corrective actions, attach evidence, and export PDF or Excel. It has an overview dashboard, a report register and an automatic quality check, in a clean blue-and-white app layout.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -356,26 +356,44 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .pq li.no label{color:var(--bad);font-weight:600}
 .ppsr{display:flex;flex-direction:column;gap:10px}
 .fish{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--sunken)}
-.bones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"h h" "a b" "c d" "e .";gap:14px 18px;position:relative}
-.causes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.cause{display:grid;grid-template-columns:2rem minmax(0,1fr) 2rem;align-items:center;gap:2px}
-.cause input{width:100%;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--field);border-radius:6px;background:var(--surface);color:var(--fg)}
-.cause .cmark{all:unset;box-sizing:border-box;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;cursor:pointer;color:var(--muted);font-size:1.05rem}
+.fishbone{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(7.5rem,9.5rem);grid-template-rows:auto 3px auto;margin:8px 0 4px}
+.fb-spine{grid-row:2;grid-column:1/4;background:var(--fg);position:relative}
+.fb-spine::after{content:"";position:absolute;right:-2px;top:50%;transform:translateY(-50%);border-left:12px solid var(--fg);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.fb-head{grid-column:4;grid-row:1/4;align-self:center;margin-left:10px;display:flex;flex-direction:column;gap:4px;border:2px solid var(--fg);border-radius:12px 48% 48% 12px/12px 50% 50% 12px;padding:16px 22px 16px 12px;background:var(--surface);font-size:.85rem;line-height:1.4}
+.fb-bone{display:flex;flex-direction:column;min-width:0;padding-right:12px}
+.fb-bone.top{grid-row:1;justify-content:flex-end}.fb-bone.bot{grid-row:3;justify-content:flex-start}
+.fb-bone .causes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;border-right:3px solid var(--fg)}
+.fb-bone.top .causes{transform:skewX(24deg);transform-origin:right bottom;padding-bottom:10px;justify-content:flex-end}
+.fb-bone.bot .causes{transform:skewX(-24deg);transform-origin:right top;padding-top:10px}
+.fb-bone.top .causes>li{transform:skewX(-24deg);transform-origin:right center}
+.fb-bone.bot .causes>li{transform:skewX(24deg);transform-origin:right center}
+.fb-lbl{align-self:flex-end;font-size:.78rem;font-weight:700;letter-spacing:.02em;border:2px solid var(--fg);background:var(--surface);border-radius:6px;padding:3px 10px;margin-right:-3px}
+.fb-bone.top .fb-lbl{margin-bottom:4px}.fb-bone.bot .fb-lbl{margin-top:4px}
+.cause{display:grid;grid-template-columns:1.5rem minmax(0,1fr);align-items:end;position:relative;border-bottom:1.5px solid var(--muted);padding-right:2px}
+.cause textarea{width:100%;font:inherit;font-size:.85rem;line-height:1.35;padding:3px 22px 2px 4px;border:0;border-radius:4px;background:transparent;color:var(--fg);resize:none;min-height:0;overflow:hidden}
+.cause textarea:focus{outline:2px solid var(--accent);outline-offset:0;background:var(--surface)}
+.cause .cmark{all:unset;box-sizing:border-box;display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;cursor:pointer;color:var(--muted);font-size:.95rem;margin-bottom:1px}
 .cause .cmark:hover{background:var(--accent-soft);color:var(--accent)}
 .cause .cmark:focus-visible{outline:2px solid var(--accent)}
-.cause.likely input{border:2px solid var(--accent);border-radius:999px;font-weight:600}
+.cause.likely textarea{box-shadow:inset 0 0 0 2px var(--accent);border-radius:14px;padding-left:8px;font-weight:600}
 .cause.likely .cmark{color:var(--accent)}
-.cause.out input{text-decoration:line-through;color:var(--muted)}
+.cause.likely{border-bottom-color:var(--accent)}
+.cause.out textarea{text-decoration:line-through;color:var(--muted)}
 .cause.out .cmark{color:var(--bad)}
-.cause .x{width:2rem;height:2rem;padding:0}
-.fbadd{align-self:flex-start;margin-top:2px}
-.bones .bone{display:flex;flex-direction:column;gap:4px}
-.bones .bone:nth-child(1){grid-area:a}.bones .bone:nth-child(2){grid-area:b}.bones .bone:nth-child(3){grid-area:c}.bones .bone:nth-child(4){grid-area:d}.bones .bone:nth-child(5){grid-area:e}
-.bones .head{grid-area:h;display:flex;flex-direction:column;justify-content:center;gap:4px;border:2px solid var(--fg);border-radius:999px;padding:10px 24px;font-size:.9rem;text-align:center;background:var(--surface)}
+.cause .fbx{position:absolute;right:2px;bottom:2px;width:20px;height:20px;padding:0;font-size:.7rem;opacity:0}
+.cause:hover .fbx,.cause:focus-within .fbx{opacity:1}
+.fb-addrow{align-self:flex-start}
+.fbadd{all:unset;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--accent);padding:2px 4px;border-radius:4px}
+.fbadd:hover{text-decoration:underline}.fbadd:focus-visible{outline:2px solid var(--accent)}
+.fbadd:disabled{display:none}
 .nowhy{border-left:3px solid var(--bad);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:6px}
 .nwh{margin:0;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-@media (pointer:coarse){.cause .cmark,.cause .x{width:44px;height:44px}.cause{grid-template-columns:44px minmax(0,1fr) 44px}}
-@media (max-width:860px){.pq{grid-template-columns:minmax(0,1fr)}.bones{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "a" "b" "c" "d" "e"}.bones .head{border-radius:12px}}
+@media (pointer:coarse){.cause .cmark{width:36px;height:36px}.cause{grid-template-columns:36px minmax(0,1fr)}.cause .fbx{opacity:1;width:32px;height:32px}.fbadd{padding:10px 4px}}
+@media (max-width:860px){.pq{grid-template-columns:minmax(0,1fr)}.fishbone{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:12px}.fb-spine{display:none}
+  .fb-head{grid-column:1;grid-row:1;margin:0;border-radius:12px;padding:10px 14px}
+  .fb-bone{grid-column:1!important;grid-row:auto!important;padding:0 0 0 10px;border-left:3px solid var(--fg)}
+  .fb-bone .causes,.fb-bone .causes>li{transform:none!important;border-right:0}.fb-bone .causes{padding:0!important}
+  .fb-lbl{order:-1;align-self:flex-start;margin:0 0 4px!important}}
 
 .aibox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--sunken)}
 .aibox .aibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -807,13 +825,26 @@ const FB=[['man','Man','People: skills, shift, training','fman'],['machine','Mac
   ['env','Environment','Temperature, humidity, light, dust, noise','']],FB_N=30;
 const FBS={'':['Not yet judged','Mark as most likely'],likely:['Most likely','Mark as ruled out'],out:['Ruled out','Clear the mark']};
 const fbList=x=>FB.flatMap(([k,l])=>x.fb[k].filter(i=>i.t.trim()).map(i=>({k,l,t:i.t.trim(),s:i.s})));
+/* where each branch sits on the drawn fishbone: three above the spine, two below */
+const FBPOS={man:['top',1],machine:['top',2],env:['top',3],method:['bot',1],material:['bot',2]};
 function fbBone(p,k,l,ph,items){
-  const rows=items.length?items:[{t:'',s:''}];
-  return`<div class="bone" data-bone="${k}"><span class="lbl" id="fb-${k}">${l}</span><ul class="causes" aria-labelledby="fb-${k}">${rows.map((it,i)=>
+  const rows=items.length?items:[{t:'',s:''}],[side,col]=FBPOS[k];
+  const lbl=`<li class="fb-lbl" id="fb-${k}">${l}</li>`,add=`<li class="fb-addrow"><button type="button" class="fbadd" data-fbadd="${k}">+ Add cause</button></li>`;
+  const ribs=rows.map((it,i)=>
     `<li class="cause${it.s?' '+it.s:''}"><button type="button" class="cmark" data-fbmark="${k}|${i}" aria-label="${esc(FBS[it.s][0])}. ${esc(FBS[it.s][1])}" title="${esc(FBS[it.s][1])}">${it.s==='likely'?'\u25c9':it.s==='out'?'\u2715':'\u25cb'}</button>`+
-    `<input type="text" id="${fid(p+'.fb.'+k+'.'+i+'.t')}" data-b="${p}.fb.${k}.${i}.t" data-fbrow="${k}|${i}" value="${esc(it.t)}" placeholder="${i?'Another cause':esc(ph)}" maxlength="300" aria-label="${l} cause ${i+1}" autocomplete="off">`+
-    `<button type="button" class="x" data-fbdel="${k}|${i}" aria-label="Remove ${l} cause ${i+1}">\u2715</button></li>`).join('')}</ul>
-    <button type="button" class="btn small fbadd" data-fbadd="${k}">+ Add cause</button></div>`}
+    `<textarea rows="1" class="grow" id="${fid(p+'.fb.'+k+'.'+i+'.t')}" data-b="${p}.fb.${k}.${i}.t" data-fbrow="${k}|${i}" placeholder="${i?'Another cause':esc(ph)}" maxlength="300" aria-label="${l} cause ${i+1}">${esc(it.t)}</textarea>`+
+    `<button type="button" class="x fbx" data-fbdel="${k}|${i}" aria-label="Remove ${l} cause ${i+1}">\u2715</button></li>`).join('');
+  return`<div class="fb-bone ${side}" style="grid-column:${col}" data-bone="${k}"><ul class="causes" aria-labelledby="fb-${k}">${side==='top'?lbl+ribs+add:ribs+add+lbl}</ul></div>`}
+/* the bones lean left as they leave the spine. Ribs at the same distance from the spine lean the same amount, so bones never
+   cross each other; only the first column leans past the diagram's left edge, so the diagram gets that much room on the left.
+   The room only grows within one drawing, so the layout settles instead of see-sawing. */
+const FB_TAN=Math.tan(24*Math.PI/180);
+function fbFit(){const f=document.querySelector('.fishbone');if(!f)return;
+  if(!matchMedia('(min-width:861px)').matches){f.style.paddingLeft='';return}
+  const h=Math.max(0,...[...f.querySelectorAll('.fb-bone .causes')].map(u=>u.offsetHeight)),need=Math.min(FB_TAN*h,f.clientWidth*.3),cur=parseFloat(f.style.paddingLeft)||0;
+  if(need>cur+2)f.style.paddingLeft=Math.round(need)+'px'}
+let fbRO=null;
+function fbWatch(){if(fbRO)fbRO.disconnect();if(!window.ResizeObserver)return fbFit();let fbQ=0;fbRO=new ResizeObserver(()=>{cancelAnimationFrame(fbQ);fbQ=requestAnimationFrame(fbFit)});document.querySelectorAll('.fb-bone .causes').forEach(u=>fbRO.observe(u))}
 function fbRender(focusId){rDetail();rChecks();lock();if(focusId){const n=$(focusId);if(n){n.focus();if(n.select)n.select()}}}
 function fbAdd(k,at){const a=S.d.D4.fb[k];if(a.length>=FB_N){showToast(`A branch holds up to ${FB_N} causes.`);return}
   if(!a.length)a.push({t:'',s:''});a.splice(at==null?a.length:at,0,{t:'',s:''});touch('d.D4.fb');const i=at==null?a.length-1:at;fbRender(fid('d.D4.fb.'+k+'.'+i+'.t'))}
@@ -1162,8 +1193,9 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
       ${st.allYes?`<div class="fish" role="group" aria-label="Direct cause analysis: fishbone">
           <p class="note" style="margin:0">All 16 answers are Yes, so the cause is not a basic process gap. Brainstorm possible direct causes with the team, test each one, and record the most likely.</p>
           <p class="note" style="margin:0">List each possible cause on its own line: press Enter for the next one. Mark each cause: ◉ most likely, ✕ tested and ruled out.</p>
-          <div class="bones">${FB.map(([k,l,ph])=>(x.fb[k].length||x.fb[k].push({t:'',s:''}),fbBone(p,k,l,ph,x.fb[k]))).join('')}
-            <div class="head"><span class="lbl">Problem (effect)</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
+          <div class="fishbone" role="group" aria-label="Fishbone diagram, 4M 1E">${FB.map(([k,l,ph])=>(x.fb[k].length||x.fb[k].push({t:'',s:''}),fbBone(p,k,l,ph,x.fb[k]))).join('')}
+            <div class="fb-spine" aria-hidden="true"></div>
+            <div class="fb-head"><span class="lbl">Problem (effect)</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
           ${fld(p+'.f.flikely','Most likely direct cause',tx(p+'.f.flikely','The cause the team tested and confirmed as most likely',2))}</div>`:''}
       ${st.nos.map(i=>{const k='q'+(i+1);return`<div class="nowhy"><p class="nwh"><span class="pill bad">Q${i+1} \u00b7 No</span> ${esc(PQ[i])}</p>
         <ol class="whys">${[1,2,3,4,5].map(n=>`<li><label class="lbl" for="${fid(p+'.nw.'+k+'.w'+n)}">Why ${n}</label>${tx(p+'.nw.'+k+'.w'+n,n===1?'Why was the answer No?':'',1)}</li>`).join('')}</ol>
@@ -1184,7 +1216,7 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
     (x.key.trim()?`<p class="note" style="margin:-6px 0 0">The roadmap card and the PDF show this summary instead of the ${esc(PRIME_L(c.id))}. ${RO?'':`<button class="linkbtn" data-keyclear="${c.id}">Show the ${esc(PRIME_L(c.id))} instead</button>`}</p>`:'');
   h+=`<div class="row">`+fld(p+'.done','Completed on',inp(p+'.done','date'))+(c.target!=null?fld(p+'.target','Target (days from opening)',inp(p+'.target','number','','min="0"')):'')+`</div>`+
     (x.status!=='done'&&pd(x.prevDone)?`<p class="note" style="margin:0">Previously completed ${esc(fmt(x.prevDone))}. That date comes back if you complete this step again.</p>`:'');
-  $('detail').innerHTML=h;fillNames()}
+  $('detail').innerHTML=h;fillNames();if(document.querySelector('.fishbone')){growAll();fbWatch()}}
 function rFiles(id){const L=S.d[id].files,can=!RO&&assets;
   return`<div class="field"><span class="lbl" id="att-h-${id}">Attachments${L.length?' ('+L.length+')':''}</span>`+
     (L.length?`<ul class="files" aria-labelledby="att-h-${id}">${L.map((f,i)=>`<li><span class="ftype">${esc(fext(f.name).toUpperCase())}</span>
@@ -1585,7 +1617,7 @@ let typeBefore=null;
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO)return;const[k,i]=t.dataset.fbrow.split('|'),n=+i;
   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!t.value.trim())return;fbAdd(k,n+1)}
   else if(e.key==='Backspace'&&!t.value&&S.d.D4.fb[k].length>1){e.preventDefault();S.d.D4.fb[k].splice(n,1);touch('d.D4.fb');const f=fid('d.D4.fb.'+k+'.'+Math.max(0,n-1)+'.t');fbRender();const m=$(f);if(m){m.focus();m.setSelectionRange(m.value.length,m.value.length)}}
-  else if((e.key==='ArrowDown'||e.key==='ArrowUp')){const m=$(fid('d.D4.fb.'+k+'.'+(n+(e.key==='ArrowDown'?1:-1))+'.t'));if(m){e.preventDefault();m.focus()}}});
+  else if((e.key==='ArrowDown'&&t.selectionStart===t.value.length)||(e.key==='ArrowUp'&&t.selectionEnd===0)){const m=$(fid('d.D4.fb.'+k+'.'+(n+(e.key==='ArrowDown'?1:-1))+'.t'));if(m){e.preventDefault();m.focus()}}});
 document.addEventListener('input',e=>{if(e.target.id!=='gate-reason')return;const b=document.querySelector('[data-gate=go]');if(b)b.disabled=!e.target.value.trim()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.attadd||!S||RO||!assets)return;
   const list=[...t.files];t.value='';if(list.length)attAdd(t.dataset.attadd,list)});
