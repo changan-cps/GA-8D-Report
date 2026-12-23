@@ -535,7 +535,8 @@ const D=[
   fields:[['occ','Root cause of occurrence','Why the defect was made'],['esc','Root cause of non-detection (escape)','Why the defect was not caught before shipping'],['ver','Verification','How the root causes were confirmed (turn the problem on and off)'],
    ['why1','Why 1','Why did the defect occur?',0,'why'],['why2','Why 2','Why did that happen?',0,'why'],['why3','Why 3','And why that?',0,'why'],['why4','Why 4','',0,'why'],['why5','Why 5','',0,'why'],
    ['abn','Abnormal event','What happened, when, and how long',0,'ppsr'],
-   ['flikely','Most likely direct cause','The cause the team tested and confirmed as most likely',0,'fish']]},
+   /* no longer shown: the fishbone's ◉ marks say which causes are most likely. Kept so text written earlier still prints */
+   ['flikely','Most likely direct cause','',0,'fish']]},
  {id:'D5',th:'Corrective actions',q:'Which permanent corrective actions remove the root causes? Prove they work.',target:10,
   fields:[['occ','Corrective action for occurrence','Chosen permanent fix for the occurrence cause'],['esc','Corrective action for escape','Chosen fix for the detection gap'],['ver','Verification before implementation','Trial, test or data showing the actions work without side effects']]},
  {id:'D6',th:'Implement & validate',q:'Are the corrective actions implemented and effective in production?',
@@ -902,8 +903,7 @@ function checksFor(S){const w=[],d=S.d,add=(lv,id,t,go,nogate,short,reopen)=>w.p
     if(d.D4.status!=='todo'&&st.answered<PQ.length)add('info','D4',`Answer all 16 process questions (${st.answered} of 16 answered).`,'',true);
     st.nos.forEach(i=>{if(!d.D4.nw['q'+(i+1)].w1.trim())add('warn','D4',`Question ${i+1} is No, but its 5-Why is empty.`,'',false,`Question ${i+1} (No) has no 5-Why.`)});
     if(d.D4.pq.q16==='n'&&empty('D4','abn'))add('warn','D4','Question 16 is No: describe the abnormal event.');
-    if(st.allYes)fbList(d.D4).filter(fbNeeds).forEach(i=>add('warn','D4',`Fishbone cause "${i.t.length>60?i.t.slice(0,57)+'\u2026':i.t}" (${i.l}) has no answer after Why 1 in its 5-Why.`,'s4',false,`A fishbone cause (${i.l}) has no 5-Why.`));
-    if(st.allYes&&empty('D4','flikely'))add('info','D4','All 16 answers are Yes: record the most likely direct cause from the fishbone.','',true)}
+    if(st.allYes)fbList(d.D4).filter(fbNeeds).forEach(i=>add('warn','D4',`Fishbone cause "${i.t.length>60?i.t.slice(0,57)+'\u2026':i.t}" (${i.l}) has no answer after Why 1 in its 5-Why.`,'s4',false,`A fishbone cause (${i.l}) has no 5-Why.`));}
   if(done('D4')&&empty('D4','occ'))add('bad','D4','D4 is complete but there is no root cause of occurrence.','',false,'There is no root cause of occurrence.','D4');
   if(done('D5')&&empty('D5','occ'))add('warn','D5','D5 is complete but there is no corrective action for the occurrence.','',false,'There is no corrective action for the occurrence.','D5');
   D.forEach(c=>{if(d[c.id].status!=='todo'&&keyDrift(d[c.id],c.id))add('warn',c.id,`The ${c.id} card summary does not match the ${PRIME_L(c.id)}. The customer sees both in the PDF.`,'',true)});
@@ -982,13 +982,13 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
       <div class="yn2">${[0,8].map(o=>ynTable(PQ.slice(o,o+8).map((t,j)=>{const i=o+j;return{n:i+1,t,path:q+'q'+(i+1),v:x.pq['q'+(i+1)],bad:'n'}}),['y','n'],'Process questions '+(o+1)+' to '+(o+8))).join('')}</div>
       ${x.pq.q16==='n'?fld(p+'.f.abn','Describe the abnormal event',tx(p+'.f.abn','What happened, when, and how long',2)):''}
       ${st.allYes?`<div class="fish" role="group" aria-label="Direct cause analysis: fishbone">
-          <p class="note" style="margin:0">All 16 answers are Yes, so the cause is not a basic process gap. Brainstorm possible direct causes with the team, test each one, and record the most likely.</p>
+          <p class="note" style="margin:0">All 16 answers are Yes, so the cause is not a basic process gap. Brainstorm possible direct causes with the team, test each one, and mark the most likely.</p>
           <p class="note" style="margin:0">List each possible cause on its own line: press Enter for the next one. Mark each cause: ◉ most likely, ✕ tested and ruled out.</p>
           <div class="fishbone" role="group" aria-label="Fishbone diagram, 4M 1E">${FB.map(([k,l,ph])=>(x.fb[k].length||x.fb[k].push(fbNew()),fbBone(p,k,l,ph,x.fb[k]))).join('')}
             <div class="fb-spine" aria-hidden="true"></div>
             <div class="fb-head"><span class="lbl">Problem (effect)</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
           <div id="fbwhys">${fbWhys(p,x)}</div>
-          ${fld(p+'.f.flikely','Most likely direct cause',tx(p+'.f.flikely','The cause the team tested and confirmed as most likely',2))}</div>`:''}
+          </div>`:''}
       ${st.nos.map(i=>{const k='q'+(i+1);return`<div class="nowhy"><p class="nwh"><span class="pill bad">Q${i+1} \u00b7 No</span> ${esc(PQ[i])}</p>
         <ol class="whys">${[1,2,3,4,5].map(n=>`<li><label class="lbl" for="${fid(p+'.nw.'+k+'.w'+n)}">Why ${n}</label>${tx(p+'.nw.'+k+'.w'+n,n===1?'Why was the answer No?':'',1)}</li>`).join('')}</ol>
         ${RO?'':`<div><button class="btn small" data-nwuse="${k}">Add the last answer to the root cause</button></div>`}</div>`}).join('')}
@@ -1456,8 +1456,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
     fbRender(fid('d.D4.fb.'+k+'.'+Math.max(0,+i-1)+'.t'));if(was[+i]&&was[+i].t.trim())showToast('Cause removed.',()=>{S.d.D4.fb[k]=was;touch('d.D4.fb');fbRender()});return}
   if(ds.fbmark){if(RO)return;const[k,i]=ds.fbmark.split('|'),a=S.d.D4.fb[k];if(!a[+i]){a.push(fbNew())}const it=a[+i];
     it.s=it.s===''?'likely':it.s==='likely'?'out':'';touch('d.D4.fb');
-    /* the first cause marked most likely also fills in the most likely direct cause, if that is still empty */
-    if(it.s==='likely'&&it.t.trim()&&!S.d.D4.f.flikely.trim()){S.d.D4.f.flikely=it.t.trim();touch('d.D4.f.flikely')}
     fbRender(fid('d.D4.fb.'+k+'.'+i)+'-m');const m=document.querySelector(`[data-fbmark="${k}|${i}"]`);if(m)m.focus();return}
   if(ds.yn){if(RO)return;const[path,v]=ds.yn.split('|'),nv=getP(path)===v?'':v,id=t.id;setP(path,nv);
     touch(path.startsWith('d.D7.vq.')?'d.D7.vq':path);rDetail();rChecks();rLight();lock();const n=$(id);if(n)n.focus({preventScroll:true});return}
