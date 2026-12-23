@@ -492,6 +492,12 @@ const D=[
 /* one-word names for the phone roadmap chips */
 const SHORT={D0:'Prepare',D1:'Team',D2:'Problem',D3:'Contain',D4:'Cause',D5:'Fix',D6:'Validate',D7:'Prevent',D8:'Close'};
 const CHK=['PFMEA / DFMEA updated','Control plan updated','Work instructions and SOPs updated','Operators trained on the change','Similar products and processes reviewed (read-across)','Lessons learned recorded'];
+/* D7 verification and resolution questions (PPSR step 16). The first is answered the other way round: Yes means the problem came back. */
+const VQ=['Has this problem reoccurred?','Has the job instruction, SOS/JES been updated?','Has the product quality standard been updated?',
+  'Have the preventive maintenance / process control plans been updated?','Have prints, check sheets or other forms been updated?',
+  'Have the PFMEA and control plans been updated?','The results and changes were communicated to all affected team members?'];
+function vqState(x){const v=VQ.map((_,i)=>x.vq['v'+(i+1)]);return{v,answered:v.filter(Boolean).length,back:v[0]==='y',
+  missing:v.map((a,i)=>i>0&&a==='n'?i:-1).filter(i=>i>=0)}}
 const ROLES=['Champion','Team leader','Member','Customer contact','Supplier contact'];
 const TYPES=['Containment','Corrective: occurrence','Corrective: escape','Preventive (systemic)'];
 const ASTAT=[['open','Open'],['doing','In progress'],['done','Done'],['cancel','Cancelled']];
@@ -546,6 +552,9 @@ function norm(raw){const b=blank(),r=(raw&&typeof raw==='object')?clone(raw):{};
     c.fields.forEach(([k])=>{o.f[k]=str(x.f&&x.f[k])});
     o.files=(Array.isArray(x.files)?x.files:[]).filter(f=>f&&typeof f==='object'&&/^[\w-]{8,64}$/.test(f.id)&&ATT_OK[fext(f.name)]).slice(0,ATT_N)
       .map(f=>({id:f.id,name:str(f.name).slice(0,200),size:Number.isFinite(f.size)?f.size:0,enc:f.enc==='b64'?'b64':'raw',at:str(f.at),by:str(f.by)}));
+    if(c.id==='D7'){const vq=x.vq&&typeof x.vq==='object'?x.vq:null,old=Array.isArray(r.chk)?r.chk:[];o.vq={};
+      VQ.forEach((_,i)=>{const k='v'+(i+1),v=vq&&vq[k];o.vq[k]=['y','n','na'].includes(v)&&!(i===0&&v==='na')?v:''});
+      if(!vq){if(old[2])o.vq.v2='y';if(old[0]&&old[1])o.vq.v6='y'}}
     if(c.id==='D4'){const pq=x.pq&&typeof x.pq==='object'?x.pq:{},nw=x.nw&&typeof x.nw==='object'?x.nw:{};o.pq={};o.nw={};
       PQ.forEach((q,i)=>{const k='q'+(i+1),v=pq[k];o.pq[k]=['y','n','na'].includes(v)?v:'';const w=nw[k]&&typeof nw[k]==='object'?nw[k]:{};
         o.nw[k]={w1:str(w.w1),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}})}});
@@ -722,7 +731,7 @@ function rLight(){const f=facts(S),o=pd(S.meta.opened);
   $('road').innerHTML=D.map((c,i)=>{const x=S.d[c.id],t=tgt(S,c);let ft='';
     if(x.status==='done'&&pd(x.done))ft=`<span class="${t&&t.late?'t-bad':'t-ok'}">Completed ${esc(fmt(x.done))}${o?` (day ${diff(o,pd(x.done))})`:''}${t&&t.late?', late':''}</span>`;
     else if(t)ft=`<span class="${t.late?'t-bad':'muted'}">Target: day ${t.days} (${esc(fmt(iso(t.due)))})${t.late?', overdue':''}</span>`;
-    if(c.id==='D7'&&x.status!=='done')ft+=`<span class="muted">${ft?' · ':''}Checklist ${S.chk.filter(Boolean).length}/6</span>`;
+    if(c.id==='D7'&&x.status!=='done')ft+=`<span class="muted">${ft?' · ':''}Verification ${vqState(x).answered}/7</span>`;
     const ovr=x.status==='done'&&x.override;
     if(ovr)ft+=`<span class="t-warn"> · Exception: ${plural(x.override.issues.length||1,'open issue')}</span>`;
     const stateTxt=ovr?'complete, with an exception':ST[x.status].toLowerCase();
@@ -798,8 +807,11 @@ function checksFor(S){const w=[],d=S.d,add=(lv,id,t,go,nogate,short,reopen)=>w.p
     if(d.D6.status==='done'&&corr){add('warn','D6',`${a.id} is still ${st}, but D6 is marked complete.`,'a'+i,false,sh,'D6');flagged.add(i);return}
     if(d.D6.status==='done'&&a.type===TYPES[0]){add('warn','D6',`${a.id} (containment) is still ${st}. Remove containment only after validation.`,'a'+i,false,sh,'D6');flagged.add(i);return}
     if(d.D7.status==='done'&&a.type===TYPES[3]){add('warn','D7',`${a.id} (preventive) is still ${st}, but D7 is marked complete.`,'a'+i,false,sh,'D7');flagged.add(i)}});
-  const nc=S.chk.filter(Boolean).length;
-  if((d.D7.status==='done'||d.D8.status!=='todo')&&nc<6)add('bad','D7',`Prevent-recurrence checklist is ${nc}/6. Do not close before it is complete.`,'',false,`The prevent-recurrence checklist is ${nc}/6.`);
+  {const v=vqState(d.D7),late=d.D7.status==='done'||d.D8.status!=='todo';
+    if(v.back)add('bad','D7','The problem has reoccurred. The root cause or the corrective action did not hold: go back to D4 and D5.','',false,'The problem has reoccurred.');
+    if(late&&v.answered<VQ.length)add('bad','D7',`Verification questions answered: ${v.answered} of 7. Do not close before all are answered.`,'',false,`Only ${v.answered} of 7 verification questions are answered.`);
+    v.missing.forEach(i=>add(late?'bad':'warn','D7',`Verification question ${i+1} is No: "${VQ[i]}" Finish it before closing.`,'',false,`Verification question ${i+1} is No.`));
+    if(!late&&d.D7.status!=='todo'&&v.answered<VQ.length)add('info','D7',`Answer the 7 verification questions (${v.answered} of 7 answered).`,'',true)}
   D.forEach(c=>{const t=tgt(S,c);if(t&&t.late)add('bad',c.id,S.d[c.id].status==='done'?`Completed later than the day ${t.days} target.`:`Past the day ${t.days} target.`,'',true)});
   S.actions.forEach((a,i)=>{if(!isOpen(a)||blankA(a))return;const miss=[!a.owner.trim()&&'owner',!a.due&&'due date'].filter(Boolean);
     if(miss.length)add('info','Action',`${a.id} has no ${miss.join(' or ')}.`,'a'+i,true)});
@@ -868,7 +880,11 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
     h+=`<div class="field"><span class="lbl">Root cause 5-Why</span><p class="note" style="margin:0">Start from the most probable cause found above, and ask why until you reach a cause you can act on. The last answer is usually the root cause of occurrence.</p>
       <ol class="whys">${g.map(([k,l,ph])=>`<li><label class="lbl" for="${fid(p+'.f.'+k)}">${esc(l)}</label>${tx(p+'.f.'+k,ph,1)}</li>`).join('')}</ol>
       ${RO?'':'<div><button class="btn small" id="b-why">Use the last answer as the root cause</button> <span class="note" id="why-msg" role="status"></span></div>'}</div>`}
-  if(c.id==='D7')h+=`<div class="field"><span class="lbl">Prevent recurrence checklist</span><ul class="chk">${CHK.map((t,i)=>`<li><label><input type="checkbox" id="f-chk-${i}" data-b="chk.${i}"${S.chk[i]?' checked':''}><span>${esc(t)}</span></label></li>`).join('')}</ul></div>`;
+  if(c.id==='D7'){const v=vqState(x),q=p+'.vq.';
+    h+=`<div class="field ppsr"><span class="lbl" id="vq-h">Verification and resolution questions (${v.answered} of 7 answered)</span>
+      <p class="note" style="margin:0">Confirm the fix held and every document and person affected was updated. A Yes to the first question means the problem came back.</p>
+      <ol class="pq vq" aria-labelledby="vq-h">${VQ.map((t,i)=>{const k='v'+(i+1),a=x.vq[k],bad=i===0?a==='y':a==='n';
+        return`<li class="${bad?'no':''}"><label for="${fid(q+k)}"><span class="mono">${i+1}</span><span>${esc(t)}</span></label>${sl(q+k,i===0?PQA.slice(0,3):PQA,'Answer to verification question '+(i+1))}</li>`}).join('')}</ol></div>`}
   if(DACT[c.id])h+=dActs(DACT[c.id]);
   if(AI&&!RO&&(c.id==='D5'||c.id==='D7'))h+=aiBox(c.id==='D5'?'act5':'act7');
   h+=rFiles(c.id);
@@ -1007,7 +1023,7 @@ async function xlsxReport(r){await lib('xlsx');const f=facts(r),m=r.meta,wb=XLSX
   XLSX.utils.book_append_sheet(wb,sheet([['Name','Role','Department / function'],...r.team.map(t=>[t.name,t.role,t.dept])],[30,18,30]),'D1 Team');
   XLSX.utils.book_append_sheet(wb,sheet([['ID','Type','Action','Owner','Due','Status','Overdue'],
     ...r.actions.map(a=>[a.id,a.type,a.text,a.owner,a.due,ASTAT.find(s=>s[0]===a.status)[1],overdue(a)?'Yes':''])],[8,22,60,18,13,13,9]),'Actions');
-  XLSX.utils.book_append_sheet(wb,sheet([['Item','Done'],...CHK.map((t,i)=>[t,r.chk[i]?'Yes':'No'])],[52,8]),'D7 Checklist');
+  XLSX.utils.book_append_sheet(wb,sheet([['Verification question','Answer'],...VQ.map((t,i)=>[t,PQT[r.d.D7.vq['v'+(i+1)]]])],[64,14]),'D7 Verification');
   const ck=checksFor(r);
   XLSX.utils.book_append_sheet(wb,sheet([['Step','Level','Finding'],...(ck.length?ck.map(([lv,id,t])=>[id,CLAB[lv],t]):[['','',clearText(r)]])],[8,8,80]),'Quality check');
   XLSX.utils.book_append_sheet(wb,sheet([['Time','By','Change'],...r.log.slice().reverse().map(l=>{const d=new Date(l.t);return[isNaN(d)?l.t:d.toLocaleString('en-GB'),nm[l.by]||'',l.m]})],[22,24,50]),'History');
@@ -1039,7 +1055,7 @@ function pdfBlocks(r,nm){const f=facts(r),m=r.meta,o=pd(m.opened),B=[],e=esc,v=s
     if(c.id==='D4'){const st=pqState(x);
       h+=`<table style="margin-top:6px"><tr><th style="width:24px">#</th><th>Process question</th><th style="width:80px">Answer</th></tr>${PQ.map((t,i)=>{const a=x.pq['q'+(i+1)];return`<tr><td>${i+1}</td><td>${e(t)}</td><td class="${a==='n'?'late':a?'done':'todo'}">${PQT[a]}</td></tr>`}).join('')}</table>`;
       st.nos.forEach(i=>{const w=x.nw['q'+(i+1)];h+=`<table style="margin-top:6px"><tr><th colspan="2">5-Why for question ${i+1}: ${e(PQ[i])}</th></tr>${[1,2,3,4,5].filter(n=>w['w'+n].trim()).map(n=>`<tr><th style="width:60px">Why ${n}</th><td>${e(w['w'+n])}</td></tr>`).join('')||'<tr><td colspan="2">Not filled in</td></tr>'}</table>`})}
-    if(c.id==='D7')h+=`<table style="margin-top:6px"><tr><th>Prevent recurrence checklist (${r.chk.filter(Boolean).length}/6)</th><th style="width:80px">Result</th></tr>${CHK.map((t,i)=>`<tr><td>${e(t)}</td><td class="${r.chk[i]?'done':'todo'}">${r.chk[i]?'Done':'Not done'}</td></tr>`).join('')}</table>`;
+    if(c.id==='D7')h+=`<table style="margin-top:6px"><tr><th style="width:24px">#</th><th>Verification and resolution question (${vqState(x).answered}/7 answered)</th><th style="width:80px">Answer</th></tr>${VQ.map((t,i)=>{const a=x.vq['v'+(i+1)],bad=i===0?a==='y':a==='n';return`<tr><td>${i+1}</td><td>${e(t)}</td><td class="${bad?'late':a?'done':'todo'}">${PQT[a]}</td></tr>`}).join('')}</table>`;
     B.push(h)});
   const AH=`<tr><th style="width:42px">ID</th><th style="width:108px">Type</th><th>Action</th><th style="width:90px">Owner</th><th style="width:78px">Due</th><th style="width:70px">Status</th></tr>`;
   const aRow=(a,i)=>`<tr><td><b>${e(a.id)}</b></td><td>${e(a.type)}</td><td>${v(a.text)}</td><td>${v(a.owner)}</td><td${overdue(a)?' class="late"':''}>${e(fmt(a.due))}${overdue(a)?'<br>Overdue':''}</td><td>${ASTAT.find(s=>s[0]===a.status)[1]}</td></tr>`;
@@ -1266,7 +1282,9 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
   setP(b,v);touch(b);
   /* the same field can be on screen twice (an action in its discipline and in the table): keep both copies in step */
   document.querySelectorAll(`[data-b="${b}"]`).forEach(el=>{if(el!==t){if(el.type==='checkbox')el.checked=v;else el.value=v;grow(el)}});
-  if(b.startsWith('d.D4.pq.')){const id=t.id;rDetail();rChecks();lock();const n=$(id);if(n)n.focus()}
+  /* save all 7 answers together, so answers carried over from the old checklist are kept on the first change */
+  if(b.startsWith('d.D7.vq.'))touch('d.D7.vq');
+  if(b.startsWith('d.D4.pq.')||b.startsWith('d.D7.vq.')){const id=t.id;rDetail();rChecks();lock();const n=$(id);if(n)n.focus()}
   grow(t);rLight();if(b.startsWith('meta.'))rHead();if(isStat){rHist();fillNames()}});
 let typeBefore=null;
 /* "Complete with exception" stays off until a reason is typed */
@@ -1415,7 +1433,7 @@ function summary(){const m=S.meta,L=[];
     x.files.forEach(f=>L.push(`  Attachment: ${f.name}`));
     if(c.id==='D4'){const st=pqState(x);if(st.answered)L.push(`  Process questions: ${st.answered} of 16 answered, ${st.nos.length} No`);
       st.nos.forEach(i=>{L.push(`  Q${i+1} No: ${PQ[i]}`);[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n].trim();if(v)L.push(`    Why ${n}: ${v}`)})})}
-    if(c.id==='D7')CHK.forEach((t,i)=>L.push(`  [${S.chk[i]?'x':' '}] ${t}`));L.push('')});
+    if(c.id==='D7')VQ.forEach((t,i)=>L.push(`  ${i+1}. ${t} ${PQT[x.vq['v'+(i+1)]]}`));L.push('')});
   L.push('Actions');S.actions.forEach(a=>L.push(`  ${a.id} [${ASTAT.find(s=>s[0]===a.status)[1]}${overdue(a)?', overdue':''}] ${a.type}: ${a.text} | ${a.owner||'-'} | due ${fmt(a.due)||'-'}`));
   return L.join('\n')}
 
