@@ -524,7 +524,10 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
   var names={};
   var user={id:function(){return Promise.resolve(me.id)},can:function(){return Promise.resolve(true)},
     isOwner:function(){return Promise.resolve(false)},canEdit:function(){return Promise.resolve(true)},
-    profiles:function(ids){ids=[].concat(ids).filter(Boolean);var need=ids.filter(function(i){return !(i in names)});
+    profiles:function(ids){ids=[].concat(ids).filter(Boolean);
+      /* only Supabase user ids can be looked up; ids from the claude.ai version (u_...) show as Someone */
+      var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;ids.forEach(function(i){if(!UUID.test(i))names[i]=''});
+      var need=ids.filter(function(i){return !(i in names)});
       var q=need.length?sb.from('profiles').select('id,name').in('id',need).then(function(r){
         need.forEach(function(i){names[i]=''});(r.data||[]).forEach(function(p){names[p.id]=p.name||''})}):Promise.resolve();
       return q.then(function(){var m={};ids.forEach(function(i){m[i]={id:i,name:i===me.id?myName:(names[i]||''),isMe:i===me.id,guest:false}});return m})}};
