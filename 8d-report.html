@@ -381,7 +381,8 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .cause .fbx{position:absolute;right:2px;top:2px;width:20px;height:20px;padding:0;font-size:.7rem;opacity:0}
 .cause:hover .fbx,.cause:focus-within .fbx{opacity:1}
 .fb-addrow{align-self:flex-start}
-.fb5w{all:unset;grid-column:2;justify-self:start;cursor:pointer;font-size:.72rem;font-weight:700;color:var(--accent);padding:1px 6px;margin:0 0 3px 2px;border-radius:999px;border:1px solid var(--accent)}
+.fb5wrap{grid-column:2;justify-self:start;display:block}.fb5wrap:empty{display:none}
+.fb5w{all:unset;display:inline-block;cursor:pointer;font-size:.72rem;font-weight:700;color:var(--accent);padding:1px 6px;margin:0 0 3px 2px;border-radius:999px;border:1px solid var(--accent)}
 .fb5w:hover{background:var(--accent-soft)}.fb5w:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .fb5w.on{background:var(--accent-soft)}
 .fb5w.due{color:var(--warn);border-color:var(--warn)}
@@ -595,10 +596,11 @@ const FB=[['man','Man','People: skills, shift, training','fman'],['machine','Mac
   ['method','Method','Procedure, sequence, standard work','fmeth'],['material','Material','Parts, lots, suppliers, specification','fmat'],
   ['env','Environment','Temperature, humidity, light, dust, noise','']],FB_N=30;
 const FBS={'':['Not yet judged','Mark as most likely'],likely:['Most likely','Mark as ruled out'],out:['Ruled out','Clear the mark']};
-const fbList=x=>FB.flatMap(([k,l])=>x.fb[k].map((i,n)=>({k,l,n,t:i.t.trim(),s:i.s,on:i.on,w:i.w})).filter(i=>i.t));
+const fbList=x=>FB.flatMap(([k,l])=>x.fb[k].map((i,n)=>({k,l,n,t:i.t.trim(),s:i.s,on:fbShow(i),w:i.w})).filter(i=>i.t));
 const FBW=['w1','w2','w3','w4','w5'],fbNew=()=>({t:'',s:'',on:false,w:{w1:'',w2:'',w3:'',w4:'',w5:''}});
 /* a cause needs its 5-Why, unless the team tested it and ruled it out; Why 1 is the cause itself, so it needs at least Why 2 */
-const fbNeeds=i=>i.s!=='out'&&(!i.on||!FBW.slice(1).some(k=>i.w[k].trim()));
+const fbShow=i=>!!i.t.trim()&&i.s!=='out';
+const fbNeeds=i=>fbShow(i)&&!FBW.slice(1).some(k=>i.w[k].trim());
 const fbWhyN=i=>FBW.filter(k=>i.w[k].trim()).length;
 /* where each branch sits on the drawn fishbone: three above the spine, two below */
 const FBPOS={man:['top',1],machine:['top',2],env:['top',3],method:['bot',1],material:['bot',2]};
@@ -608,7 +610,7 @@ function fbBone(p,k,l,ph,items){
   const ribs=rows.map((it,i)=>
     `<li class="cause${it.s?' '+it.s:''}"><button type="button" class="cmark" data-fbmark="${k}|${i}" aria-label="${esc(FBS[it.s][0])}. ${esc(FBS[it.s][1])}" title="${esc(FBS[it.s][1])}">${it.s==='likely'?'\u25c9':it.s==='out'?'\u2715':'\u25cb'}</button>`+
     `<textarea rows="1" class="grow" id="${fid(p+'.fb.'+k+'.'+i+'.t')}" data-b="${p}.fb.${k}.${i}.t" data-fbrow="${k}|${i}" placeholder="${i?'Another cause':esc(ph)}" maxlength="300" aria-label="${l} cause ${i+1}">${esc(it.t)}</textarea>`+
-    `<button type="button" class="fb5w${it.on?' on':''}${it.t.trim()&&fbNeeds(it)?' due':''}" data-fb5w="${k}|${i}" aria-label="${it.on?`Go to the 5-Why for ${l} cause ${i+1}`:`Add a 5-Why for ${l} cause ${i+1}`}">${it.on?`5-Why ${fbWhyN(it)}/5 \u2193`:'+ 5-Why'}</button>`+
+    `<span class="fb5wrap" id="fbp-${k}-${i}">${fbPill(k,i,l,it)}</span>`+
     `<button type="button" class="x fbx" data-fbdel="${k}|${i}" aria-label="Remove ${l} cause ${i+1}">\u2715</button></li>`).join('');
   return`<div class="fb-bone ${side}" style="grid-column:${col}" data-bone="${k}"><ul class="causes" aria-labelledby="fb-${k}">${side==='top'?lbl+ribs+add:ribs+add+lbl}</ul></div>`}
 /* the bones lean left as they leave the spine, all at one angle, so ribs at the same distance from the spine line up and
@@ -621,10 +623,18 @@ function fbFit(){const f=document.querySelector('.fishbone');if(!f)return;
   f.style.setProperty('--fbsk',a.toFixed(1)+'deg')}
 let fbRO=null;
 function fbWatch(){if(fbRO)fbRO.disconnect();if(!window.ResizeObserver)return fbFit();let fbQ=0;fbRO=new ResizeObserver(()=>{cancelAnimationFrame(fbQ);fbQ=requestAnimationFrame(fbFit)});document.querySelectorAll('.fb-bone .causes').forEach(u=>fbRO.observe(u))}
-function fbWhys(p,x){return FB.flatMap(([k,l])=>x.fb[k].map((it,i)=>({k,l,it,i}))).filter(o=>o.it.on).map(({k,l,it,i})=>{const b=p+'.fb.'+k+'.'+i+'.w.';
+function fbPill(k,i,l,it){return fbShow(it)?`<button type="button" class="fb5w on${fbNeeds(it)?' due':''}" data-fb5w="${k}|${i}" aria-label="Go to the 5-Why for ${esc(l)} cause ${i+1}">5-Why ${fbWhyN(it)}/5 \u2193</button>`:''}
+/* after a cause is written or changed: Why 1 follows the cause, its 5-Why appears, and only that part of the page is redrawn
+   (redrawing the whole fishbone here would swallow the click that moved focus away) */
+function fbSync(k,i,was){const it=S.d.D4.fb[k]&&S.d.D4.fb[k][i];if(!it)return;const t=it.t.trim();
+  if(t&&(!it.w.w1.trim()||it.w.w1.trim()===String(was||'').trim())&&it.w.w1!==t){it.w.w1=t;touch('d.D4.fb')}
+  if(t&&!it.on){it.on=true;touch('d.D4.fb')}
+  const box=$('fbwhys');if(box){box.innerHTML=fbWhys('d.D4',S.d.D4);growAll();lock()}
+  FB.forEach(([kk,l])=>S.d.D4.fb[kk].forEach((x,n)=>{const sp=$('fbp-'+kk+'-'+n);if(sp)sp.innerHTML=fbPill(kk,n,l,x)}));rChecks()}
+function fbWhys(p,x){return FB.flatMap(([k,l])=>x.fb[k].map((it,i)=>({k,l,it,i}))).filter(o=>fbShow(o.it)).map(({k,l,it,i})=>{const b=p+'.fb.'+k+'.'+i+'.w.';
   return`<div class="nowhy fbwhy" id="fbw-${k}-${i}"><p class="nwh"><span class="pill info">${esc(l)}</span> 5-Why: ${esc(it.t.trim())||'<i>cause not written yet</i>'}</p>
     <ol class="whys">${FBW.map((w,n)=>`<li><label class="lbl" for="${fid(b+w)}">Why ${n+1}</label>${tx(b+w,n===0?'The cause from the fishbone':n===1?'Why did that happen?':'And why that?',1)}</li>`).join('')}</ol>
-    <div class="aibar">${RO?'':`<button class="btn small" data-fbwuse="${k}|${i}">Add the last answer to the root cause</button>`}<button type="button" class="linkbtn" data-fbwback="${k}|${i}">\u2191 Back to the fishbone</button>${RO?'':`<button type="button" class="linkbtn danger" data-fbwdel="${k}|${i}">Remove this 5-Why</button>`}</div></div>`}).join('')}
+    <div class="aibar">${RO?'':`<button class="btn small" data-fbwuse="${k}|${i}">Add the last answer to the root cause</button>`}<button type="button" class="linkbtn" data-fbwback="${k}|${i}">\u2191 Back to the fishbone</button></div></div>`}).join('')}
 function fbRender(focusId){rDetail();rChecks();lock();if(focusId){const n=$(focusId);if(n){n.focus();if(n.select)n.select()}}}
 function fbAdd(k,at){const a=S.d.D4.fb[k];if(a.length>=FB_N){showToast(`A branch holds up to ${FB_N} causes.`);return}
   if(!a.length)a.push(fbNew());a.splice(at==null?a.length:at,0,fbNew());touch('d.D4.fb');const i=at==null?a.length-1:at;fbRender(fid('d.D4.fb.'+k+'.'+i+'.t'))}
@@ -660,8 +670,8 @@ function norm(raw){const b=blank(),r=(raw&&typeof raw==='object')?clone(raw):{};
         o.nw[k]={w1:str(w.w1),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}});
       const fb=x.fb&&typeof x.fb==='object'?x.fb:null,xf=x.f||{};o.fb={};
       FB.forEach(([k,,,old])=>{const a=fb&&Array.isArray(fb[k])?fb[k]:null;
-        o.fb[k]=a?a.filter(i=>i&&typeof i==='object').slice(0,FB_N).map(i=>{const w=i.w&&typeof i.w==='object'?i.w:{};return{t:str(i.t).slice(0,300),s:i.s==='likely'||i.s==='out'?i.s:'',on:!!i.on,w:{w1:str(w.w1),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}}})
-          :str(old&&xf[old]).split(/\n+/).map(t=>t.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean).slice(0,FB_N).map(t=>Object.assign(fbNew(),{t}))})}});
+        o.fb[k]=a?a.filter(i=>i&&typeof i==='object').slice(0,FB_N).map(i=>{const w=i.w&&typeof i.w==='object'?i.w:{};const t=str(i.t).slice(0,300);return{t,s:i.s==='likely'||i.s==='out'?i.s:'',on:!!t.trim(),w:{w1:str(w.w1)||t.trim(),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}}})
+          :str(old&&xf[old]).split(/\n+/).map(t=>t.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean).slice(0,FB_N).map(t=>{const n=Object.assign(fbNew(),{t,on:true});n.w.w1=t;return n})})}});
   b.team=Array.isArray(r.team)?r.team.filter(t=>t&&typeof t==='object').map(t=>({name:str(t.name),role:ROLES.includes(t.role)?t.role:'Member',dept:str(t.dept)})):[];
   b.chk=CHK.map((_,i)=>!!(Array.isArray(r.chk)&&r.chk[i]));
   b.actions=Array.isArray(r.actions)?r.actions.filter(a=>a&&typeof a==='object').map(a=>({id:ACT_ID.test(str(a.id))?a.id:'',type:TYPES.includes(a.type)?a.type:TYPES[1],text:str(a.text),owner:str(a.owner),due:str(a.due),status:ASTAT.some(s=>s[0]===a.status)?a.status:'open'})):[];
@@ -892,7 +902,7 @@ function checksFor(S){const w=[],d=S.d,add=(lv,id,t,go,nogate,short,reopen)=>w.p
     if(d.D4.status!=='todo'&&st.answered<PQ.length)add('info','D4',`Answer all 16 process questions (${st.answered} of 16 answered).`,'',true);
     st.nos.forEach(i=>{if(!d.D4.nw['q'+(i+1)].w1.trim())add('warn','D4',`Question ${i+1} is No, but its 5-Why is empty.`,'',false,`Question ${i+1} (No) has no 5-Why.`)});
     if(d.D4.pq.q16==='n'&&empty('D4','abn'))add('warn','D4','Question 16 is No: describe the abnormal event.');
-    if(st.allYes)fbList(d.D4).filter(fbNeeds).forEach(i=>add('warn','D4',`Fishbone cause "${i.t.length>60?i.t.slice(0,57)+'\u2026':i.t}" (${i.l}) ${i.on?'has no answer after Why 1':'has no 5-Why yet'}.`,'s4',false,`A fishbone cause (${i.l}) has no 5-Why.`));
+    if(st.allYes)fbList(d.D4).filter(fbNeeds).forEach(i=>add('warn','D4',`Fishbone cause "${i.t.length>60?i.t.slice(0,57)+'\u2026':i.t}" (${i.l}) has no answer after Why 1 in its 5-Why.`,'s4',false,`A fishbone cause (${i.l}) has no 5-Why.`));
     if(st.allYes&&empty('D4','flikely'))add('info','D4','All 16 answers are Yes: record the most likely direct cause from the fishbone.','',true)}
   if(done('D4')&&empty('D4','occ'))add('bad','D4','D4 is complete but there is no root cause of occurrence.','',false,'There is no root cause of occurrence.','D4');
   if(done('D5')&&empty('D5','occ'))add('warn','D5','D5 is complete but there is no corrective action for the occurrence.','',false,'There is no corrective action for the occurrence.','D5');
@@ -977,7 +987,7 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
           <div class="fishbone" role="group" aria-label="Fishbone diagram, 4M 1E">${FB.map(([k,l,ph])=>(x.fb[k].length||x.fb[k].push(fbNew()),fbBone(p,k,l,ph,x.fb[k]))).join('')}
             <div class="fb-spine" aria-hidden="true"></div>
             <div class="fb-head"><span class="lbl">Problem (effect)</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
-          ${fbWhys(p,x)}
+          <div id="fbwhys">${fbWhys(p,x)}</div>
           ${fld(p+'.f.flikely','Most likely direct cause',tx(p+'.f.flikely','The cause the team tested and confirmed as most likely',2))}</div>`:''}
       ${st.nos.map(i=>{const k='q'+(i+1);return`<div class="nowhy"><p class="nwh"><span class="pill bad">Q${i+1} \u00b7 No</span> ${esc(PQ[i])}</p>
         <ol class="whys">${[1,2,3,4,5].map(n=>`<li><label class="lbl" for="${fid(p+'.nw.'+k+'.w'+n)}">Why ${n}</label>${tx(p+'.nw.'+k+'.w'+n,n===1?'Why was the answer No?':'',1)}</li>`).join('')}</ol>
@@ -1400,8 +1410,10 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
   grow(t);rLight();if(b.startsWith('meta.'))rHead();if(isStat){rHist();fillNames()}});
 let typeBefore=null;
 /* "Complete with exception" stays off until a reason is typed */
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.fbrow)t.dataset.was=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO||!S)return;const[k,i]=t.dataset.fbrow.split('|');fbSync(k,+i,t.dataset.was);t.dataset.was=t.value});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO)return;const[k,i]=t.dataset.fbrow.split('|'),n=+i;
-  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!t.value.trim())return;fbAdd(k,n+1)}
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!t.value.trim())return;fbSync(k,n,t.dataset.was);fbAdd(k,n+1)}
   else if(e.key==='Backspace'&&!t.value&&S.d.D4.fb[k].length>1){e.preventDefault();S.d.D4.fb[k].splice(n,1);touch('d.D4.fb');const f=fid('d.D4.fb.'+k+'.'+Math.max(0,n-1)+'.t');fbRender();const m=$(f);if(m){m.focus();m.setSelectionRange(m.value.length,m.value.length)}}
   else if((e.key==='ArrowDown'&&t.selectionStart===t.value.length)||(e.key==='ArrowUp'&&t.selectionEnd===0)){const m=$(fid('d.D4.fb.'+k+'.'+(n+(e.key==='ArrowDown'?1:-1))+'.t'));if(m){e.preventDefault();m.focus()}}});
 document.addEventListener('input',e=>{if(e.target.id!=='gate-reason')return;const b=document.querySelector('[data-gate=go]');if(b)b.disabled=!e.target.value.trim()});
@@ -1430,8 +1442,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(ds.ai){aiGo(ds.ai);return}
   if(ds.fbadd){if(RO)return;fbAdd(ds.fbadd);return}
   if(ds.fb5w){const[k,i]=ds.fb5w.split('|'),it=S.d.D4.fb[k][+i];if(!it)return;
-    if(!it.on){if(RO)return;if(!it.t.trim()){showToast('Write the cause first, then add its 5-Why.');return}
-      it.on=true;if(!it.w.w1.trim())it.w.w1=it.t.trim();touch('d.D4.fb');fbRender()}
+    if(!it.on&&!RO)fbSync(k,+i,'');
     const box=$('fbw-'+k+'-'+i);if(box){box.scrollIntoView({block:'center',behavior:smooth()});const f=FBW.slice(1).map(w=>$(fid('d.D4.fb.'+k+'.'+i+'.w.'+w))).find(n=>n&&!n.value.trim())||$(fid('d.D4.fb.'+k+'.'+i+'.w.w2'));if(f)f.focus({preventScroll:true})}return}
   if(ds.fbwback){const[k,i]=ds.fbwback.split('|'),n=$(fid('d.D4.fb.'+k+'.'+i+'.t'));if(n){n.scrollIntoView({block:'center',behavior:smooth()});n.focus({preventScroll:true})}return}
   if(ds.fbwdel){if(RO)return;const[k,i]=ds.fbwdel.split('|'),it=S.d.D4.fb[k][+i];if(!it)return;it.on=false;touch('d.D4.fb');fbRender();
