@@ -354,13 +354,26 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .pq li.no label{color:var(--bad);font-weight:600}
 .ppsr{display:flex;flex-direction:column;gap:10px}
 .fish{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--sunken)}
-.bones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(9rem,.8fr);grid-template-areas:"a b h" "c d h";gap:10px;position:relative}
+.bones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"h h" "a b" "c d" "e .";gap:14px 18px;position:relative}
+.causes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cause{display:grid;grid-template-columns:2rem minmax(0,1fr) 2rem;align-items:center;gap:2px}
+.cause input{width:100%;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--field);border-radius:6px;background:var(--surface);color:var(--fg)}
+.cause .cmark{all:unset;box-sizing:border-box;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;cursor:pointer;color:var(--muted);font-size:1.05rem}
+.cause .cmark:hover{background:var(--accent-soft);color:var(--accent)}
+.cause .cmark:focus-visible{outline:2px solid var(--accent)}
+.cause.likely input{border:2px solid var(--accent);border-radius:999px;font-weight:600}
+.cause.likely .cmark{color:var(--accent)}
+.cause.out input{text-decoration:line-through;color:var(--muted)}
+.cause.out .cmark{color:var(--bad)}
+.cause .x{width:2rem;height:2rem;padding:0}
+.fbadd{align-self:flex-start;margin-top:2px}
 .bones .bone{display:flex;flex-direction:column;gap:4px}
-.bones .bone:nth-child(1){grid-area:a}.bones .bone:nth-child(2){grid-area:b}.bones .bone:nth-child(3){grid-area:c}.bones .bone:nth-child(4){grid-area:d}
-.bones .head{grid-area:h;display:flex;flex-direction:column;justify-content:center;gap:4px;border:2px solid var(--fg);border-radius:50%/40%;padding:14px;font-size:.85rem;text-align:center;background:var(--surface)}
+.bones .bone:nth-child(1){grid-area:a}.bones .bone:nth-child(2){grid-area:b}.bones .bone:nth-child(3){grid-area:c}.bones .bone:nth-child(4){grid-area:d}.bones .bone:nth-child(5){grid-area:e}
+.bones .head{grid-area:h;display:flex;flex-direction:column;justify-content:center;gap:4px;border:2px solid var(--fg);border-radius:999px;padding:10px 24px;font-size:.9rem;text-align:center;background:var(--surface)}
 .nowhy{border-left:3px solid var(--bad);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:6px}
 .nwh{margin:0;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-@media (max-width:860px){.pq{grid-template-columns:minmax(0,1fr)}.bones{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "a" "b" "c" "d"}.bones .head{border-radius:12px}}
+@media (pointer:coarse){.cause .cmark,.cause .x{width:44px;height:44px}.cause{grid-template-columns:44px minmax(0,1fr) 44px}}
+@media (max-width:860px){.pq{grid-template-columns:minmax(0,1fr)}.bones{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "a" "b" "c" "d" "e"}.bones .head{border-radius:12px}}
 
 .aibox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--sunken)}
 .aibox .aibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -496,8 +509,6 @@ const D=[
   fields:[['occ','Root cause of occurrence','Why the defect was made'],['esc','Root cause of non-detection (escape)','Why the defect was not caught before shipping'],['ver','Verification','How the root causes were confirmed (turn the problem on and off)'],
    ['why1','Why 1','Why did the defect occur?',0,'why'],['why2','Why 2','Why did that happen?',0,'why'],['why3','Why 3','And why that?',0,'why'],['why4','Why 4','',0,'why'],['why5','Why 5','',0,'why'],
    ['abn','Abnormal event','What happened, when, and how long',0,'ppsr'],
-   ['fman','Fishbone: Man','People, skills, shift, training',0,'fish'],['fmach','Fishbone: Machine','Equipment, tools, fixtures, settings',0,'fish'],
-   ['fmeth','Fishbone: Method','Procedure, sequence, standard work',0,'fish'],['fmat','Fishbone: Material','Parts, lots, suppliers, specification',0,'fish'],
    ['flikely','Most likely direct cause','The cause the team tested and confirmed as most likely',0,'fish']]},
  {id:'D5',th:'Corrective actions',q:'Which permanent corrective actions remove the root causes? Prove they work.',target:10,
   fields:[['occ','Corrective action for occurrence','Chosen permanent fix for the occurrence cause'],['esc','Corrective action for escape','Chosen fix for the detection gap'],['ver','Verification before implementation','Trial, test or data showing the actions work without side effects']]},
@@ -553,6 +564,23 @@ const PQ=['Standardized work posted?','Standardized work followed? (sequence, wh
   'Parts stocked in the correct location?','Parts in specification?','Parts have not changed recently?','Correct tools and fixtures used?',
   'Preventive maintenance has been performed?','Tools functioning properly?','Error proofing functioning properly?','No abnormal events? (e.g. power outage)'];
 const PQA=[['','\u2013'],['y','Yes'],['n','No'],['na','N/A']],PQT={y:'Yes',n:'No',na:'N/A','':'Not answered'};
+/* fishbone 4M 1E: each branch is a list of possible causes. Mark each one, as on the paper form:
+   circled = most likely, crossed out = tested and ruled out */
+const FB=[['man','Man','People: skills, shift, training','fman'],['machine','Machine','Equipment, tools, fixtures, settings','fmach'],
+  ['method','Method','Procedure, sequence, standard work','fmeth'],['material','Material','Parts, lots, suppliers, specification','fmat'],
+  ['env','Environment','Temperature, humidity, light, dust, noise','']],FB_N=30;
+const FBS={'':['Not yet judged','Mark as most likely'],likely:['Most likely','Mark as ruled out'],out:['Ruled out','Clear the mark']};
+const fbList=x=>FB.flatMap(([k,l])=>x.fb[k].filter(i=>i.t.trim()).map(i=>({k,l,t:i.t.trim(),s:i.s})));
+function fbBone(p,k,l,ph,items){
+  const rows=items.length?items:[{t:'',s:''}];
+  return`<div class="bone" data-bone="${k}"><span class="lbl" id="fb-${k}">${l}</span><ul class="causes" aria-labelledby="fb-${k}">${rows.map((it,i)=>
+    `<li class="cause${it.s?' '+it.s:''}"><button type="button" class="cmark" data-fbmark="${k}|${i}" aria-label="${esc(FBS[it.s][0])}. ${esc(FBS[it.s][1])}" title="${esc(FBS[it.s][1])}">${it.s==='likely'?'\u25c9':it.s==='out'?'\u2715':'\u25cb'}</button>`+
+    `<input type="text" id="${fid(p+'.fb.'+k+'.'+i+'.t')}" data-b="${p}.fb.${k}.${i}.t" data-fbrow="${k}|${i}" value="${esc(it.t)}" placeholder="${i?'Another cause':esc(ph)}" maxlength="300" aria-label="${l} cause ${i+1}" autocomplete="off">`+
+    `<button type="button" class="x" data-fbdel="${k}|${i}" aria-label="Remove ${l} cause ${i+1}">\u2715</button></li>`).join('')}</ul>
+    <button type="button" class="btn small fbadd" data-fbadd="${k}">+ Add cause</button></div>`}
+function fbRender(focusId){rDetail();rChecks();lock();if(focusId){const n=$(focusId);if(n){n.focus();if(n.select)n.select()}}}
+function fbAdd(k,at){const a=S.d.D4.fb[k];if(a.length>=FB_N){showToast(`A branch holds up to ${FB_N} causes.`);return}
+  if(!a.length)a.push({t:'',s:''});a.splice(at==null?a.length:at,0,{t:'',s:''});touch('d.D4.fb');const i=at==null?a.length-1:at;fbRender(fid('d.D4.fb.'+k+'.'+i+'.t'))}
 /* a question list with tick columns, like the paper form: one tick per row, ticking it again clears it */
 const YNL={y:'Y',n:'N',na:'N/A'},YNW={y:'Yes',n:'No',na:'N/A'};
 function ynTable(rows,cols,cap){
@@ -582,7 +610,11 @@ function norm(raw){const b=blank(),r=(raw&&typeof raw==='object')?clone(raw):{};
       if(!vq){if(old[2])o.vq.v2='y';if(old[0]&&old[1])o.vq.v6='y'}}
     if(c.id==='D4'){const pq=x.pq&&typeof x.pq==='object'?x.pq:{},nw=x.nw&&typeof x.nw==='object'?x.nw:{};o.pq={};o.nw={};
       PQ.forEach((q,i)=>{const k='q'+(i+1),v=pq[k];o.pq[k]=['y','n','na'].includes(v)?v:'';const w=nw[k]&&typeof nw[k]==='object'?nw[k]:{};
-        o.nw[k]={w1:str(w.w1),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}})}});
+        o.nw[k]={w1:str(w.w1),w2:str(w.w2),w3:str(w.w3),w4:str(w.w4),w5:str(w.w5)}});
+      const fb=x.fb&&typeof x.fb==='object'?x.fb:null,xf=x.f||{};o.fb={};
+      FB.forEach(([k,,,old])=>{const a=fb&&Array.isArray(fb[k])?fb[k]:null;
+        o.fb[k]=a?a.filter(i=>i&&typeof i==='object').slice(0,FB_N).map(i=>({t:str(i.t).slice(0,300),s:i.s==='likely'||i.s==='out'?i.s:''}))
+          :str(old&&xf[old]).split(/\n+/).map(t=>t.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean).slice(0,FB_N).map(t=>({t,s:''}))})}});
   b.team=Array.isArray(r.team)?r.team.filter(t=>t&&typeof t==='object').map(t=>({name:str(t.name),role:ROLES.includes(t.role)?t.role:'Member',dept:str(t.dept)})):[];
   b.chk=CHK.map((_,i)=>!!(Array.isArray(r.chk)&&r.chk[i]));
   b.actions=Array.isArray(r.actions)?r.actions.filter(a=>a&&typeof a==='object').map(a=>({id:ACT_ID.test(str(a.id))?a.id:'',type:TYPES.includes(a.type)?a.type:TYPES[1],text:str(a.text),owner:str(a.owner),due:str(a.due),status:ASTAT.some(s=>s[0]===a.status)?a.status:'open'})):[];
@@ -893,8 +925,9 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
       ${x.pq.q16==='n'?fld(p+'.f.abn','Describe the abnormal event',tx(p+'.f.abn','What happened, when, and how long',2)):''}
       ${st.allYes?`<div class="fish" role="group" aria-label="Direct cause analysis: fishbone">
           <p class="note" style="margin:0">All 16 answers are Yes, so the cause is not a basic process gap. Brainstorm possible direct causes with the team, test each one, and record the most likely.</p>
-          <div class="bones">${[['fman','Man'],['fmach','Machine'],['fmeth','Method'],['fmat','Material']].map(([k,l])=>`<div class="bone"><label class="lbl" for="${fid(p+'.f.'+k)}">${l}</label>${tx(p+'.f.'+k,c.fields.find(f=>f[0]===k)[2],3)}</div>`).join('')}
-            <div class="head"><span class="lbl">Problem</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
+          <p class="note" style="margin:0">List each possible cause on its own line: press Enter for the next one. Mark each cause: ◉ most likely, ✕ tested and ruled out.</p>
+          <div class="bones">${FB.map(([k,l,ph])=>(x.fb[k].length||x.fb[k].push({t:'',s:''}),fbBone(p,k,l,ph,x.fb[k]))).join('')}
+            <div class="head"><span class="lbl">Problem (effect)</span><span>${esc(S.d.D2.f.statement.trim())||'<i>Write the problem statement in D2</i>'}</span></div></div>
           ${fld(p+'.f.flikely','Most likely direct cause',tx(p+'.f.flikely','The cause the team tested and confirmed as most likely',2))}</div>`:''}
       ${st.nos.map(i=>{const k='q'+(i+1);return`<div class="nowhy"><p class="nwh"><span class="pill bad">Q${i+1} \u00b7 No</span> ${esc(PQ[i])}</p>
         <ol class="whys">${[1,2,3,4,5].map(n=>`<li><label class="lbl" for="${fid(p+'.nw.'+k+'.w'+n)}">Why ${n}</label>${tx(p+'.nw.'+k+'.w'+n,n===1?'Why was the answer No?':'',1)}</li>`).join('')}</ol>
@@ -999,7 +1032,7 @@ function openAction(i){const a=S.actions[i];if(!a)return;const id=ownerStep(a);
   const f=$(dfid('actions.'+i+'.text'));if(f)f.focus({preventScroll:true})}
 const focusAdd=()=>{const b=document.querySelector('[data-addtype]');if(b)b.focus()};
 
-function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#v-report .ynb,#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
+function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#v-report .ynb,#v-report .cmark,#v-report .fbadd,#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
 /* full redraw that keeps the caret where the person is typing */
 function rReport(){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   rMeta();rHead();rDetail();rActs();rLight();rHist();rAI();lock();fillNames();
@@ -1041,7 +1074,8 @@ async function xlsxReport(r){await lib('xlsx');const f=facts(r),m=r.meta,wb=XLSX
   const det=[['Step','Discipline','Field','Content']];
   D.forEach(c=>{const x=r.d[c.id];det.push([c.id,c.th,'Key point',keyOf(r,c)]);c.fields.forEach(([k,l,,,g])=>{if(!g||x.f[k].trim())det.push([c.id,c.th,l,x.f[k]])});x.files.forEach(f=>det.push([c.id,c.th,'Attachment',f.name]));
     if(c.id==='D4'){PQ.forEach((t,i)=>{const a=x.pq['q'+(i+1)];if(a)det.push([c.id,c.th,`Q${i+1} ${t}`,PQT[a]])});
-      pqState(x).nos.forEach(i=>[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n];if(v.trim())det.push([c.id,c.th,`Q${i+1} Why ${n}`,v])}))}});
+      pqState(x).nos.forEach(i=>[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n];if(v.trim())det.push([c.id,c.th,`Q${i+1} Why ${n}`,v])}));
+      fbList(x).forEach(i=>det.push([c.id,c.th,`Fishbone: ${i.l}`,i.t+(i.s==='likely'?' (most likely)':i.s==='out'?' (ruled out)':'')]))}});
   XLSX.utils.book_append_sheet(wb,sheet(det,[6,22,34,90]),'D0-D8 details');
   XLSX.utils.book_append_sheet(wb,sheet([['Name','Role','Department / function'],...r.team.map(t=>[t.name,t.role,t.dept])],[30,18,30]),'D1 Team');
   XLSX.utils.book_append_sheet(wb,sheet([['ID','Type','Action','Owner','Due','Status','Overdue'],
@@ -1077,6 +1111,7 @@ function pdfBlocks(r,nm){const f=facts(r),m=r.meta,o=pd(m.opened),B=[],e=esc,v=s
     if(c.id==='D1')h+=`<table style="margin-top:6px"><tr><th>Name</th><th>Role</th><th>Department / function</th></tr>${r.team.length?r.team.map(t=>`<tr><td>${v(t.name)}</td><td>${e(t.role)}</td><td>${v(t.dept)}</td></tr>`).join(''):'<tr><td colspan="3">No team members yet</td></tr>'}</table>`;
     if(c.id==='D4'){const st=pqState(x);
       h+=`<table style="margin-top:6px"><tr><th style="width:24px">#</th><th>Process question</th><th style="width:80px">Answer</th></tr>${PQ.map((t,i)=>{const a=x.pq['q'+(i+1)];return`<tr><td>${i+1}</td><td>${e(t)}</td><td class="${a==='n'?'late':a?'done':'todo'}">${PQT[a]}</td></tr>`}).join('')}</table>`;
+      {const fl=fbList(x);if(fl.length)h+=`<table style="margin-top:6px"><tr><th colspan="2">Fishbone, 4M 1E (◉ most likely, ✕ ruled out)</th></tr>${FB.map(([k,l])=>{const it=x.fb[k].filter(i=>i.t.trim());return it.length?`<tr><th style="width:90px">${l}</th><td>${it.map(i=>(i.s==='likely'?'<b>◉ ':i.s==='out'?'<s>✕ ':'')+e(i.t.trim())+(i.s==='likely'?'</b>':i.s==='out'?'</s>':'')).join('<br>')}</td></tr>`:''}).join('')}</table>`}
       st.nos.forEach(i=>{const w=x.nw['q'+(i+1)];h+=`<table style="margin-top:6px"><tr><th colspan="2">5-Why for question ${i+1}: ${e(PQ[i])}</th></tr>${[1,2,3,4,5].filter(n=>w['w'+n].trim()).map(n=>`<tr><th style="width:60px">Why ${n}</th><td>${e(w['w'+n])}</td></tr>`).join('')||'<tr><td colspan="2">Not filled in</td></tr>'}</table>`})}
     if(c.id==='D7')h+=`<table style="margin-top:6px"><tr><th style="width:24px">#</th><th>Verification and resolution question (${vqState(x).answered}/7 answered)</th><th style="width:80px">Answer</th></tr>${VQ.map((t,i)=>{const a=x.vq['v'+(i+1)],bad=i===0?a==='y':a==='n';return`<tr><td>${i+1}</td><td>${e(t)}</td><td class="${bad?'late':a?'done':'todo'}">${PQT[a]}</td></tr>`}).join('')}</table>`;
     B.push(h)});
@@ -1302,7 +1337,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
   const isStat=b.startsWith('actions.')&&b.endsWith('.status');
   if(isStat){const a=S.actions[+b.split('.')[1]];if(a)logEv(`Action ${a.id} → ${ASTAT.find(s=>s[0]===v)[1]}`)}
   if(/^actions\.\d+\.type$/.test(b)){const i=+b.split('.')[1];typeBefore={i,prev:S.actions[i].type}}
-  setP(b,v);touch(b);
+  setP(b,v);touch(b.startsWith('d.D4.fb.')?'d.D4.fb':b);
   /* the same field can be on screen twice (an action in its discipline and in the table): keep both copies in step */
   document.querySelectorAll(`[data-b="${b}"]`).forEach(el=>{if(el!==t){if(el.type==='checkbox')el.checked=v;else el.value=v;grow(el)}});
   /* save all 7 answers together, so answers carried over from the old checklist are kept on the first change */
@@ -1311,6 +1346,10 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
   grow(t);rLight();if(b.startsWith('meta.'))rHead();if(isStat){rHist();fillNames()}});
 let typeBefore=null;
 /* "Complete with exception" stays off until a reason is typed */
+document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO)return;const[k,i]=t.dataset.fbrow.split('|'),n=+i;
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!t.value.trim())return;fbAdd(k,n+1)}
+  else if(e.key==='Backspace'&&!t.value&&S.d.D4.fb[k].length>1){e.preventDefault();S.d.D4.fb[k].splice(n,1);touch('d.D4.fb');const f=fid('d.D4.fb.'+k+'.'+Math.max(0,n-1)+'.t');fbRender();const m=$(f);if(m){m.focus();m.setSelectionRange(m.value.length,m.value.length)}}
+  else if((e.key==='ArrowDown'||e.key==='ArrowUp')){const m=$(fid('d.D4.fb.'+k+'.'+(n+(e.key==='ArrowDown'?1:-1))+'.t'));if(m){e.preventDefault();m.focus()}}});
 document.addEventListener('input',e=>{if(e.target.id!=='gate-reason')return;const b=document.querySelector('[data-gate=go]');if(b)b.disabled=!e.target.value.trim()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.attadd||!S||RO||!assets)return;
   const list=[...t.files];t.value='';if(list.length)attAdd(t.dataset.attadd,list)});
@@ -1335,6 +1374,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(!S)return;
   if(t.id==='b-pdf'){exportRun('pdf',t);return}
   if(ds.ai){aiGo(ds.ai);return}
+  if(ds.fbadd){if(RO)return;fbAdd(ds.fbadd);return}
+  if(ds.fbdel){if(RO)return;const[k,i]=ds.fbdel.split('|'),a=S.d.D4.fb[k],was=clone(a);a.splice(+i,1);touch('d.D4.fb');
+    fbRender(fid('d.D4.fb.'+k+'.'+Math.max(0,+i-1)+'.t'));if(was[+i]&&was[+i].t.trim())showToast('Cause removed.',()=>{S.d.D4.fb[k]=was;touch('d.D4.fb');fbRender()});return}
+  if(ds.fbmark){if(RO)return;const[k,i]=ds.fbmark.split('|'),a=S.d.D4.fb[k];if(!a[+i]){a.push({t:'',s:''})}const it=a[+i];
+    it.s=it.s===''?'likely':it.s==='likely'?'out':'';touch('d.D4.fb');
+    /* the first cause marked most likely also fills in the most likely direct cause, if that is still empty */
+    if(it.s==='likely'&&it.t.trim()&&!S.d.D4.f.flikely.trim()){S.d.D4.f.flikely=it.t.trim();touch('d.D4.f.flikely')}
+    fbRender(fid('d.D4.fb.'+k+'.'+i)+'-m');const m=document.querySelector(`[data-fbmark="${k}|${i}"]`);if(m)m.focus();return}
   if(ds.yn){if(RO)return;const[path,v]=ds.yn.split('|'),nv=getP(path)===v?'':v,id=t.id;setP(path,nv);
     touch(path.startsWith('d.D7.vq.')?'d.D7.vq':path);rDetail();rChecks();rLight();lock();const n=$(id);if(n)n.focus({preventScroll:true});return}
   if(ds.nwuse){if(RO)return;const k=ds.nwuse,w=S.d.D4.nw[k],last=['w5','w4','w3','w2','w1'].map(n=>w[n].trim()).find(Boolean);
@@ -1457,7 +1504,8 @@ function summary(){const m=S.meta,L=[];
     c.fields.forEach(([k,l])=>{if(x.f[k].trim())L.push(`  ${l}: ${x.f[k].trim()}`)});
     x.files.forEach(f=>L.push(`  Attachment: ${f.name}`));
     if(c.id==='D4'){const st=pqState(x);if(st.answered)L.push(`  Process questions: ${st.answered} of 16 answered, ${st.nos.length} No`);
-      st.nos.forEach(i=>{L.push(`  Q${i+1} No: ${PQ[i]}`);[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n].trim();if(v)L.push(`    Why ${n}: ${v}`)})})}
+      st.nos.forEach(i=>{L.push(`  Q${i+1} No: ${PQ[i]}`);[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n].trim();if(v)L.push(`    Why ${n}: ${v}`)})});
+      const fl=fbList(x);if(fl.length){L.push('  Fishbone (4M 1E):');fl.forEach(i=>L.push(`    ${i.l}: ${i.t}${i.s==='likely'?' (most likely)':i.s==='out'?' (ruled out)':''}`))}}
     if(c.id==='D7')VQ.forEach((t,i)=>L.push(`  ${i+1}. ${t} ${PQT[x.vq['v'+(i+1)]]}`));L.push('')});
   L.push('Actions');S.actions.forEach(a=>L.push(`  ${a.id} [${ASTAT.find(s=>s[0]===a.status)[1]}${overdue(a)?', overdue':''}] ${a.type}: ${a.text} | ${a.owner||'-'} | due ${fmt(a.due)||'-'}`));
   return L.join('\n')}
