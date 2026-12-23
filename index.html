@@ -331,6 +331,25 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .whys{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:w}
 .whys li{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:8px;align-items:start}
 .whys li .lbl{padding-top:9px}
+.yn{width:100%;border-collapse:collapse;table-layout:fixed}
+.yn th{white-space:normal;text-transform:none;letter-spacing:0}
+.yn th,.yn td{border:1px solid var(--line);padding:0}
+.yn thead th{font-size:.78rem;font-weight:700;color:var(--muted);padding:4px 0;width:3rem;text-align:center;background:var(--sunken)}
+.yn thead th.q{width:auto;background:none;border-top-color:transparent;border-left-color:transparent}
+.yn th.q{text-align:left;font-weight:400;font-size:.9rem;color:var(--fg);padding:6px 10px 6px 0;border-left:0}
+.yn th.q .qt{display:grid;grid-template-columns:1.8rem minmax(0,1fr)}
+.yn th.q .mono{color:var(--muted);padding-left:2px}
+.yn tr.no th.q{color:var(--bad);font-weight:600}
+.yn td{text-align:center;vertical-align:middle;height:1px}
+.yn td.off{background:repeating-linear-gradient(135deg,var(--sunken) 0 4px,var(--line) 4px 6px)}
+.ynb{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;height:100%;min-height:36px;cursor:pointer;font-size:1.05rem;font-weight:700;color:var(--accent)}
+.ynb:hover{background:var(--accent-soft)}
+.ynb:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.ynb.on{background:var(--accent-soft)}.ynb.on.bad{color:var(--bad);background:var(--bad-soft)}
+.ynb:disabled{cursor:default}
+.yn2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:860px){.yn2{grid-template-columns:minmax(0,1fr)}}
+@media (pointer:coarse){.ynb{min-height:44px}}
 .pq{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .pq li{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .pq li label{font-size:.9rem;display:grid;grid-template-columns:1.8rem minmax(0,1fr)}.pq li label .mono{color:var(--muted)}
@@ -770,6 +789,12 @@ const PQ=['Standardized work posted?','Standardized work followed? (sequence, wh
   'Parts stocked in the correct location?','Parts in specification?','Parts have not changed recently?','Correct tools and fixtures used?',
   'Preventive maintenance has been performed?','Tools functioning properly?','Error proofing functioning properly?','No abnormal events? (e.g. power outage)'];
 const PQA=[['','\u2013'],['y','Yes'],['n','No'],['na','N/A']],PQT={y:'Yes',n:'No',na:'N/A','':'Not answered'};
+/* a question list with tick columns, like the paper form: one tick per row, ticking it again clears it */
+const YNL={y:'Y',n:'N',na:'N/A'},YNW={y:'Yes',n:'No',na:'N/A'};
+function ynTable(rows,cols,cap){
+  return`<table class="yn"><caption class="sr">${esc(cap)}</caption><thead><tr><th scope="col" class="q"><span class="sr">Question</span></th>${cols.map(c=>`<th scope="col">${YNL[c]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>
+    `<tr class="${r.v&&r.v===r.bad?'no':''}"><th scope="row" class="q"><span class="qt"><span class="mono">${r.n}</span><span>${esc(r.t)}</span></span></th>${cols.map(c=>c==='na'&&r.noNA?'<td class="off" aria-hidden="true"></td>':
+      `<td><button type="button" class="ynb${r.v===c?' on'+(c===r.bad?' bad':''):''}" id="${fid(r.path)}-${c}" data-yn="${r.path}|${c}" aria-pressed="${r.v===c}" aria-label="Question ${r.n}: ${YNW[c]}">${r.v===c?'\u2713':''}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function pqState(x){const v=PQ.map((_,i)=>x.pq['q'+(i+1)]),nos=v.map((a,i)=>a==='n'?i:-1).filter(i=>i>=0),n=v.filter(Boolean).length;
   return{v,nos,answered:n,allYes:n===PQ.length&&!nos.length}}
 const ACT_ID=/^A-\d{2,6}$/,actId=n=>'A-'+String(n).padStart(2,'0');
@@ -1100,8 +1125,7 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
   if(c.id==='D4'){const st=pqState(x),q=p+'.pq.';
     h+=`<div class="field ppsr"><span class="lbl" id="pq-h">Process questions (${st.answered} of 16 answered)</span>
       <p class="note" style="margin:0">Walk the process with the team. If all 16 are Yes, find the direct cause together on the fishbone. For each No, complete a 5-Why.</p>
-      <ol class="pq" aria-labelledby="pq-h">${PQ.map((t,i)=>{const k='q'+(i+1),a=x.pq[k];
-        return`<li class="${a==='n'?'no':''}"><label for="${fid(q+k)}"><span class="mono">${i+1}</span><span>${esc(t)}</span></label>${sl(q+k,PQA,'Answer to question '+(i+1))}</li>`}).join('')}</ol>
+      <div class="yn2">${[0,8].map(o=>ynTable(PQ.slice(o,o+8).map((t,j)=>{const i=o+j;return{n:i+1,t,path:q+'q'+(i+1),v:x.pq['q'+(i+1)],bad:'n'}}),['y','n'],'Process questions '+(o+1)+' to '+(o+8))).join('')}</div>
       ${x.pq.q16==='n'?fld(p+'.f.abn','Describe the abnormal event',tx(p+'.f.abn','What happened, when, and how long',2)):''}
       ${st.allYes?`<div class="fish" role="group" aria-label="Direct cause analysis: fishbone">
           <p class="note" style="margin:0">All 16 answers are Yes, so the cause is not a basic process gap. Brainstorm possible direct causes with the team, test each one, and record the most likely.</p>
@@ -1119,8 +1143,7 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
   if(c.id==='D7'){const v=vqState(x),q=p+'.vq.';
     h+=`<div class="field ppsr"><span class="lbl" id="vq-h">Verification and resolution questions (${v.answered} of 7 answered)</span>
       <p class="note" style="margin:0">Confirm the fix held and every document and person affected was updated. A Yes to the first question means the problem came back.</p>
-      <ol class="pq vq" aria-labelledby="vq-h">${VQ.map((t,i)=>{const k='v'+(i+1),a=x.vq[k],bad=i===0?a==='y':a==='n';
-        return`<li class="${bad?'no':''}"><label for="${fid(q+k)}"><span class="mono">${i+1}</span><span>${esc(t)}</span></label>${sl(q+k,i===0?PQA.slice(0,3):PQA,'Answer to verification question '+(i+1))}</li>`}).join('')}</ol></div>`}
+      ${ynTable(VQ.map((t,i)=>({n:i+1,t,path:q+'v'+(i+1),v:x.vq['v'+(i+1)],bad:i===0?'y':'n',noNA:i===0})),['y','n','na'],'Verification and resolution questions')}</div>`}
   if(DACT[c.id])h+=dActs(DACT[c.id]);
   if(AI&&!RO&&(c.id==='D5'||c.id==='D7'))h+=aiBox(c.id==='D5'?'act5':'act7');
   h+=rFiles(c.id);
@@ -1212,7 +1235,7 @@ function openAction(i){const a=S.actions[i];if(!a)return;const id=ownerStep(a);
   const f=$(dfid('actions.'+i+'.text'));if(f)f.focus({preventScroll:true})}
 const focusAdd=()=>{const b=document.querySelector('[data-addtype]');if(b)b.focus()};
 
-function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
+function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#v-report .ynb,#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
 /* full redraw that keeps the caret where the person is typing */
 function rReport(){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   rMeta();rHead();rDetail();rActs();rLight();rHist();rAI();lock();fillNames();
@@ -1548,6 +1571,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(!S)return;
   if(t.id==='b-pdf'){exportRun('pdf',t);return}
   if(ds.ai){aiGo(ds.ai);return}
+  if(ds.yn){if(RO)return;const[path,v]=ds.yn.split('|'),nv=getP(path)===v?'':v,id=t.id;setP(path,nv);
+    touch(path.startsWith('d.D7.vq.')?'d.D7.vq':path);rDetail();rChecks();rLight();lock();const n=$(id);if(n)n.focus({preventScroll:true});return}
   if(ds.nwuse){if(RO)return;const k=ds.nwuse,w=S.d.D4.nw[k],last=['w5','w4','w3','w2','w1'].map(n=>w[n].trim()).find(Boolean);
     if(!last){showToast('Answer at least one why first.');return}
     const f=S.d.D4.f,was=f.occ;if(f.occ.includes(last)){showToast('That is already in the root cause.');return}
