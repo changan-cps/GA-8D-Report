@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.GA8D_BUILD="8a8610d806";(function(){var B=window.GA8D_BUILD,first=true;function go(v){var u=new URL(location.href);u.searchParams.set("v",v);location.replace(u.toString())}function offer(v){if(document.getElementById("ga8d-new"))return;var d=document.createElement("div");d.id="ga8d-new";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#17212e;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";d.innerHTML="<span>A new version of the 8D site is ready.</span><button type=\"button\" style=\"font:inherit;font-weight:600;border:0;border-radius:6px;padding:6px 12px;cursor:pointer\">Reload</button>";d.querySelector("button").onclick=function(){go(v)};document.body.appendChild(d)}function check(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=String(v).trim();if(!/^[0-9a-f]{6,40}$/.test(v)||v===B)return;var k="ga8d-moved-"+v,seen=false;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1")}catch(e){}if(first&&!seen)go(v);else offer(v)}).catch(function(){}).then(function(){first=false})}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(check,600000)})()</script><script src="config.js?v=9af10e66"></script></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.GA8D_BUILD="2977b1f800";(function(){var B=window.GA8D_BUILD,first=true;function go(v){var u=new URL(location.href);u.searchParams.set("v",v);location.replace(u.toString())}function offer(v){if(document.getElementById("ga8d-new"))return;var d=document.createElement("div");d.id="ga8d-new";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#17212e;color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";d.innerHTML="<span>A new version of the 8D site is ready.</span><button type=\"button\" style=\"font:inherit;font-weight:600;border:0;border-radius:6px;padding:6px 12px;cursor:pointer\">Reload</button>";d.querySelector("button").onclick=function(){go(v)};document.body.appendChild(d)}function check(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=String(v).trim();if(!/^[0-9a-f]{6,40}$/.test(v)||v===B)return;var k="ga8d-moved-"+v,seen=false;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1")}catch(e){}if(first&&!seen)go(v);else offer(v)}).catch(function(){}).then(function(){first=false})}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(check,600000)})()</script><script src="config.js?v=9af10e66"></script></head><body>
 <title>8D Report Online Sheet-Assembly Workshop</title>
 <meta name="claude:search" content="A shared 8D problem-solving workspace for a quality team. People open 8D reports, work through D0 to D8 with process questions, fishbone and 5-Why root cause analysis, track corrective actions, attach evidence, and export PDF or Excel. It has an overview dashboard, a report register and an automatic quality check, in a clean blue-and-white app layout.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -383,6 +383,9 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .cause .fbx{position:absolute;right:2px;top:2px;width:20px;height:20px;padding:0;font-size:.7rem;opacity:0}
 .cause:hover .fbx,.cause:focus-within .fbx{opacity:1}
 .fb-addrow{align-self:flex-start}
+textarea.flash{animation:rcflash 1.6s ease-out}
+@keyframes rcflash{0%,30%{box-shadow:0 0 0 4px var(--accent);background:var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){textarea.flash{animation:none;box-shadow:0 0 0 3px var(--accent)}}
 .ct{display:flex;flex-direction:column;gap:10px}
 .ctn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctn label{font-size:.88rem;font-weight:600}
@@ -895,7 +898,15 @@ function fbSync(k,i,was){const it=S.d.D4.fb[k]&&S.d.D4.fb[k][i];if(!it)return;co
 function fbWhys(p,x){return FB.flatMap(([k,l])=>x.fb[k].map((it,i)=>({k,l,it,i}))).filter(o=>fbShow(o.it)).map(({k,l,it,i})=>{const b=p+'.fb.'+k+'.'+i+'.w.';
   return`<div class="nowhy fbwhy" id="fbw-${k}-${i}"><p class="nwh"><span class="pill info">${esc(l)}</span> 5-Why: ${esc(it.t.trim())||'<i>cause not written yet</i>'}</p>
     <ol class="whys">${FBW.map((w,n)=>`<li><label class="lbl" for="${fid(b+w)}">Why ${n+1}</label>${tx(b+w,n===0?'The cause from the fishbone':n===1?'Why did that happen?':'And why that?',1)}</li>`).join('')}</ol>
-    <div class="aibar">${RO?'':`<button class="btn small" data-fbwuse="${k}|${i}">Add the last answer to the root cause</button>`}<button type="button" class="linkbtn" data-fbwback="${k}|${i}">\u2191 Back to the fishbone</button></div></div>`}).join('')}
+    <div class="aibar">${RO?'':`<button class="btn small" data-fbwuse="${k}|${i}">Add to Root cause of occurrence \u2191</button>`}<button type="button" class="linkbtn" data-fbwback="${k}|${i}">\u2191 Back to the fishbone</button></div></div>`}).join('')}
+/* every 5-Why's button adds its last answer to the end of Root cause of occurrence (never replaces it),
+   then shows where it went: the page moves to that box and it lights up for a moment */
+function rcAdd(last){if(!last){showToast('Answer at least one why first.');return}
+  const f=S.d.D4.f,was=f.occ;if(f.occ.split('\n').map(l=>l.trim()).includes(last.trim())){rcShow();showToast('That is already in Root cause of occurrence.');return}
+  f.occ=(f.occ.trim()?f.occ.trim()+'\n':'')+last.trim();touch('d.D4.f.occ');rDetail();rChecks();rLight();lock();rcShow();
+  showToast('Added to Root cause of occurrence.',()=>{S.d.D4.f.occ=was;touch('d.D4.f.occ');rDetail();rChecks();rLight();lock();rcShow()})}
+function rcShow(){const n=$(fid('d.D4.f.occ'));if(!n)return;n.scrollIntoView({block:'center',behavior:smooth()});n.focus({preventScroll:true});
+  n.setSelectionRange(n.value.length,n.value.length);grow(n);n.scrollTop=n.scrollHeight;n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}
 function fbRender(focusId){rDetail();rChecks();lock();if(focusId){const n=$(focusId);if(n){n.focus();if(n.select)n.select()}}}
 function fbAdd(k,at){const a=S.d.D4.fb[k];if(a.length>=FB_N){showToast(`A branch holds up to ${FB_N} causes.`);return}
   if(!a.length)a.push(fbNew());a.splice(at==null?a.length:at,0,fbNew());touch('d.D4.fb');const i=at==null?a.length-1:at;fbRender(fid('d.D4.fb.'+k+'.'+i+'.t'))}
@@ -1283,12 +1294,12 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
           </div>`:''}
       ${st.nos.map(i=>{const k='q'+(i+1);return`<div class="nowhy"><p class="nwh"><span class="pill bad">Q${i+1} \u00b7 No</span> ${esc(PQ[i])}</p>
         <ol class="whys">${[1,2,3,4,5].map(n=>`<li><label class="lbl" for="${fid(p+'.nw.'+k+'.w'+n)}">Why ${n}</label>${tx(p+'.nw.'+k+'.w'+n,n===1?'Why was the answer No?':'',1)}</li>`).join('')}</ol>
-        ${RO?'':`<div><button class="btn small" data-nwuse="${k}">Add the last answer to the root cause</button></div>`}</div>`}).join('')}
+        ${RO?'':`<div><button class="btn small" data-nwuse="${k}">Add to Root cause of occurrence \u2191</button></div>`}</div>`}).join('')}
     </div>`}
   if(c.id==='D4'){const g=c.fields.filter(f=>f[4]==='why');
     h+=`<div class="field"><span class="lbl">Root cause 5-Why</span><p class="note" style="margin:0">Start from the most probable cause found above, and ask why until you reach a cause you can act on. The last answer is usually the root cause of occurrence.</p>
       <ol class="whys">${g.map(([k,l,ph])=>`<li><label class="lbl" for="${fid(p+'.f.'+k)}">${esc(l)}</label>${tx(p+'.f.'+k,ph,1)}</li>`).join('')}</ol>
-      ${RO?'':'<div><button class="btn small" id="b-why">Use the last answer as the root cause</button> <span class="note" id="why-msg" role="status"></span></div>'}</div>`}
+      ${RO?'':'<div><button class="btn small" id="b-why">Add to Root cause of occurrence \u2191</button></div>'}</div>`}
   if(c.id==='D7'){const v=vqState(x),q=p+'.vq.';
     h+=`<div class="field ppsr"><span class="lbl" id="vq-h">Verification and resolution questions (${v.answered} of 7 answered)</span>
       <p class="note" style="margin:0">Confirm the fix held and every document and person affected was updated. A Yes to the first question means the problem came back.</p>
@@ -1759,11 +1770,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(ds.fbwback){const[k,i]=ds.fbwback.split('|'),n=$(fid('d.D4.fb.'+k+'.'+i+'.t'));if(n){n.scrollIntoView({block:'center',behavior:smooth()});n.focus({preventScroll:true})}return}
   if(ds.fbwdel){if(RO)return;const[k,i]=ds.fbwdel.split('|'),it=S.d.D4.fb[k][+i];if(!it)return;it.on=false;touch('d.D4.fb');fbRender();
     showToast('5-Why removed from this cause.',()=>{it.on=true;touch('d.D4.fb');fbRender()});return}
-  if(ds.fbwuse){if(RO)return;const[k,i]=ds.fbwuse.split('|'),w=S.d.D4.fb[k][+i].w,last=FBW.slice().reverse().map(n=>w[n].trim()).find(Boolean);
-    if(!last){showToast('Answer at least one why first.');return}
-    const f=S.d.D4.f,was=f.occ;if(f.occ.includes(last)){showToast('That is already in the root cause.');return}
-    f.occ=(f.occ.trim()?f.occ.trim()+'\n':'')+last;touch('d.D4.f.occ');rDetail();rChecks();lock();
-    showToast('Added to the root cause of occurrence.',()=>{S.d.D4.f.occ=was;touch('d.D4.f.occ');rDetail();rChecks();lock()});return}
+  if(ds.fbwuse){if(RO)return;const[k,i]=ds.fbwuse.split('|'),w=S.d.D4.fb[k][+i].w;rcAdd(FBW.slice().reverse().map(n=>w[n].trim()).find(Boolean));return}
   if(ds.fbdel){if(RO)return;const[k,i]=ds.fbdel.split('|'),a=S.d.D4.fb[k],was=clone(a);a.splice(+i,1);touch('d.D4.fb');
     fbRender(fid('d.D4.fb.'+k+'.'+Math.max(0,+i-1)+'.t'));if(was[+i]&&was[+i].t.trim())showToast('Cause removed.',()=>{S.d.D4.fb[k]=was;touch('d.D4.fb');fbRender()});return}
   if(ds.fbmark){if(RO)return;const[k,i]=ds.fbmark.split('|'),a=S.d.D4.fb[k];if(!a[+i]){a.push(fbNew())}const it=a[+i];
@@ -1771,11 +1778,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
     fbRender(fid('d.D4.fb.'+k+'.'+i)+'-m');const m=document.querySelector(`[data-fbmark="${k}|${i}"]`);if(m)m.focus();return}
   if(ds.yn){if(RO)return;const[path,v]=ds.yn.split('|'),nv=getP(path)===v?'':v,id=t.id;setP(path,nv);
     touch(path.startsWith('d.D7.vq.')?'d.D7.vq':path);rDetail();rChecks();rLight();lock();const n=$(id);if(n)n.focus({preventScroll:true});return}
-  if(ds.nwuse){if(RO)return;const k=ds.nwuse,w=S.d.D4.nw[k],last=['w5','w4','w3','w2','w1'].map(n=>w[n].trim()).find(Boolean);
-    if(!last){showToast('Answer at least one why first.');return}
-    const f=S.d.D4.f,was=f.occ;if(f.occ.includes(last)){showToast('That is already in the root cause.');return}
-    f.occ=(f.occ.trim()?f.occ.trim()+'\n':'')+last;touch('d.D4.f.occ');rDetail();rChecks();lock();
-    showToast('Added to the root cause of occurrence.',()=>{S.d.D4.f.occ=was;touch('d.D4.f.occ');rDetail();rChecks();lock()});return}
+  if(ds.nwuse){if(RO)return;const w=S.d.D4.nw[ds.nwuse];rcAdd(['w5','w4','w3','w2','w1'].map(n=>w[n].trim()).find(Boolean));return}
   if(ds.editno){metaOpen=true;rHead();const n=$(fid('meta.no'));if(n){n.focus();n.select()}return}
   if(ds.keyclear){if(RO)return;const id=ds.keyclear,was=S.d[id].key;S.d[id].key='';touch('d.'+id+'.key');rDetail();rLight();lock();
     showToast(`The ${id} card now shows the ${PRIME_L(id)}.`,()=>{S.d[id].key=was;touch('d.'+id+'.key');rDetail();rLight();lock()});return}
@@ -1791,11 +1794,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(ds.aidrop){delete aiS[ds.aidrop];aiPaint(ds.aidrop);return}
   if(ds.aiadd){if(RO)return;const[k,i]=ds.aiadd.split('|'),it=aiS[k]&&aiS[k].items&&aiS[k].items[+i];if(!it||it.added)return;
     const a=newAction(it.type);a.text=it.text;it.added=a.id;logEv(`Action ${a.id} added from a Claude suggestion`);refreshActs();rLight();rHist();fillNames();return}
-  if(t.id==='b-why'){if(RO)return;const f=S.d.D4.f,last=['why5','why4','why3','why2','why1'].map(k=>f[k].trim()).find(Boolean),m=$('why-msg');
-    if(!last){m.textContent='Answer at least one why first.';return}
-    if(f.occ.trim()===last){m.textContent='That is already the root cause.';return}
-    const was=f.occ;f.occ=last;touch('d.D4.f.occ');const n=$(fid('d.D4.f.occ'));if(n){n.value=last;n.focus()}rChecks();
-    m.textContent='';showToast('Root cause of occurrence filled in from the 5-Why.',()=>{S.d.D4.f.occ=was;touch('d.D4.f.occ');rDetail();rChecks()});return}
+  if(t.id==='b-why'){if(RO)return;const f=S.d.D4.f;rcAdd(['why5','why4','why3','why2','why1'].map(k=>f[k].trim()).find(Boolean));return}
   if(t.id==='b-dup'){if(RO)return;create(false,t,S);return}
   if(t.id==='r-title'){if(RO)return;metaOpen=true;rHead();const n=$(fid('meta.title'));if(n){n.focus();n.select()}return}
   if(t.id==='b-xlsx'){exportRun('xlsx',t);return}
