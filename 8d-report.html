@@ -381,6 +381,30 @@ textarea.grow{min-height:38px;resize:none;field-sizing:content;max-height:14em;o
 .cause .fbx{position:absolute;right:2px;top:2px;width:20px;height:20px;padding:0;font-size:.7rem;opacity:0}
 .cause:hover .fbx,.cause:focus-within .fbx{opacity:1}
 .fb-addrow{align-self:flex-start}
+.ct{display:flex;flex-direction:column;gap:10px}
+.ctn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctn label{font-size:.88rem;font-weight:600}
+.ctn input{width:5.5rem;font:inherit;padding:6px 8px;border:1px solid var(--field);border-radius:6px;background:var(--surface);color:var(--fg)}
+.ctn .btn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ctsum{margin:0;font-weight:600;font-size:.9rem}
+.ctgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));border:1.5px solid var(--fg);border-radius:4px;overflow:hidden}
+.ctc{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.ctc:nth-child(10n){border-right:0}
+.ctc .n{font-size:.78rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.ctc .m{font-size:1rem;font-weight:700;line-height:1;min-height:1rem}
+.ctc.ok{background:var(--ok-soft)}.ctc.ok .m,.ctc.ok .n{color:var(--ok)}
+.ctc.ng{background:var(--bad-soft)}.ctc.ng .m,.ctc.ng .n{color:var(--bad)}
+.ctc .f{position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ctc:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.ctc.sel{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
+.ctc:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.ctpanel{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--sunken)}
+.ctph{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctph h3{margin:0;font-size:1rem}
+.ctph .seg .okb[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.ctph .seg .ngb[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+.ctnav{margin-left:auto;display:flex;gap:6px}
+@media (max-width:560px){.ctgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.ctc:nth-child(10n){border-right:1px solid var(--line)}.ctc:nth-child(5n){border-right:0}}
 .fb5wrap{grid-column:2;justify-self:start;display:block}.fb5wrap:empty{display:none}
 .fb5w{all:unset;display:inline-block;cursor:pointer;font-size:.72rem;font-weight:700;color:var(--accent);padding:1px 6px;margin:0 0 3px 2px;border-radius:999px;border:1px solid var(--accent)}
 .fb5w:hover{background:var(--accent-soft)}.fb5w:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -647,6 +671,30 @@ function ynTable(rows,cols,cap){
       `<td><button type="button" class="ynb${r.v===c?' on'+(c===r.bad?' bad':''):''}" id="${fid(r.path)}-${c}" data-yn="${r.path}|${c}" aria-pressed="${r.v===c}" aria-label="Question ${r.n}: ${YNW[c]}">${r.v===c?'\u2713':''}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function pqState(x){const v=PQ.map((_,i)=>x.pq['q'+(i+1)]),nos=v.map((a,i)=>a==='n'?i:-1).filter(i=>i>=0),n=v.filter(Boolean).length;
   return{v,nos,answered:n,allYes:n===PQ.length&&!nos.length}}
+const normFiles=a=>(Array.isArray(a)?a:[]).filter(f=>f&&typeof f==='object'&&/^[\w-]{8,64}$/.test(f.id)&&ATT_OK[fext(f.name)]).slice(0,ATT_N)
+  .map(f=>({id:f.id,name:str(f.name).slice(0,200),size:Number.isFinite(f.size)?f.size:0,enc:f.enc==='b64'?'b64':'raw',at:str(f.at),by:str(f.by)}));
+/* ---------- D6 countermeasure tracking: each unit produced after the fix is checked, OK or NG, with its evidence ---------- */
+const CT_MAX=100;let ctSel=1;
+function ctUnit(i){const u=S.d.D6.ct.u;return u['u'+i]||(u['u'+i]={r:'',ng:'',note:'',files:[]})}
+function ctState(x){const n=x.ct.n,v=[];for(let i=1;i<=n;i++){const u=x.ct.u['u'+i];v.push(u?u.r:'')}
+  return{n,ok:v.filter(r=>r==='ok').length,ng:v.map((r,i)=>r==='ng'?i+1:0).filter(Boolean),open:v.filter(r=>!r).length}}
+function rTrack(x){const st=ctState(x),n=st.n,p='d.D6.ct';if(ctSel>n)ctSel=1;
+  let h=`<div class="field ct"><span class="lbl" id="ct-h">Countermeasure tracking</span>
+    <p class="note" style="margin:0">Check each unit made after the countermeasure, one by one: OK, or NG with what was wrong. Attach the check result as evidence.</p>
+    <div class="ctn"><label for="ct-n">Units to verify</label><input type="number" id="ct-n" min="0" max="${CT_MAX}" value="${n||''}" placeholder="0">
+      ${RO?'':[5,10,20,30].map(v=>`<button type="button" class="btn small${n===v?' on':''}" data-ctn="${v}">${v}</button>`).join('')}</div>`;
+  if(!n)return h+`<p class="note" style="margin:0">Set how many units to verify, and a numbered box appears for each.</p></div>`;
+  h+=`<p class="ctsum" role="status"><span class="t-ok">OK ${st.ok}</span> \u00b7 <span class="${st.ng.length?'t-bad':''}">NG ${st.ng.length}</span> \u00b7 <span class="muted">not checked ${st.open}</span> <span class="muted">of ${n}</span></p>
+    <div class="ctgrid" role="group" aria-labelledby="ct-h">${Array.from({length:n},(_,j)=>{const i=j+1,u=x.ct.u['u'+i]||{r:'',files:[]};
+      return`<button type="button" class="ctc ${u.r}${i===ctSel?' sel':''}" data-ctu="${i}" aria-pressed="${i===ctSel}" aria-label="Unit ${i}: ${u.r==='ok'?'OK':u.r==='ng'?'NG':'not checked'}${u.files.length?', '+plural(u.files.length,'file'):''}"><span class="n">${i}</span><span class="m">${u.r==='ok'?'\u2713':u.r==='ng'?'\u2715':''}</span>${u.files.length?'<span class="f" aria-hidden="true"></span>':''}</button>`}).join('')}</div>`;
+  const u=ctUnit(ctSel),q=p+'.u.u'+ctSel;
+  h+=`<div class="ctpanel" aria-labelledby="ct-u"><div class="ctph"><h3 id="ct-u">Unit ${ctSel}</h3>
+      <div class="seg" role="group" aria-label="Result for unit ${ctSel}"><button type="button" class="okb" data-ctr="${ctSel}|ok" aria-pressed="${u.r==='ok'}">OK</button><button type="button" class="ngb" data-ctr="${ctSel}|ng" aria-pressed="${u.r==='ng'}">NG</button></div>
+      <span class="ctnav"><button type="button" class="btn small" data-ctu="${Math.max(1,ctSel-1)}"${ctSel===1?' disabled':''} aria-label="Previous unit">\u2190</button><button type="button" class="btn small" data-ctu="${Math.min(n,ctSel+1)}"${ctSel===n?' disabled':''} aria-label="Next unit">\u2192</button></span></div>
+    ${u.r==='ng'?fld(q+'.ng','What was NG?',tx(q+'.ng','The defect found, and where on the unit',2)):''}
+    ${fld(q+'.note','Notes (optional)',tx(q+'.note','Lot, date code, inspector, measured value',1))}
+    ${rFiles('D6.u'+ctSel,'Check result for unit '+ctSel)}</div>`;
+  return h+'</div>'}
 const ACT_ID=/^A-\d{2,6}$/,actId=n=>'A-'+String(n).padStart(2,'0');
 function blank(){const s={meta:{title:'',no:'',opened:iso(today()),customer:'',part:'',category:'',type:''},d:{},team:[{name:'',role:'Champion',dept:''},{name:'',role:'Team leader',dept:''}],chk:CHK.map(()=>false),actions:[],actSeq:0,log:[]};
   D.forEach(c=>{s.d[c.id]={status:'todo',key:'',done:'',f:{},files:[]};if(c.target!=null)s.d[c.id].target=c.target});return s}
@@ -661,8 +709,10 @@ function norm(raw){const b=blank(),r=(raw&&typeof raw==='object')?clone(raw):{};
       ids:(Array.isArray(ov.ids)?ov.ids:[]).filter(v=>typeof v==='string'&&ACT_ID.test(v)).slice(0,20)}:null;
     if(c.target!=null)o.target=(typeof x.target==='number'&&x.target>=0)?x.target:(x.target===''?'':c.target);
     c.fields.forEach(([k])=>{o.f[k]=str(x.f&&x.f[k])});
-    o.files=(Array.isArray(x.files)?x.files:[]).filter(f=>f&&typeof f==='object'&&/^[\w-]{8,64}$/.test(f.id)&&ATT_OK[fext(f.name)]).slice(0,ATT_N)
-      .map(f=>({id:f.id,name:str(f.name).slice(0,200),size:Number.isFinite(f.size)?f.size:0,enc:f.enc==='b64'?'b64':'raw',at:str(f.at),by:str(f.by)}));
+    o.files=normFiles(x.files);
+    if(c.id==='D6'){const ct=x.ct&&typeof x.ct==='object'?x.ct:{},u=ct.u&&typeof ct.u==='object'?ct.u:{};
+      o.ct={n:Number.isFinite(ct.n)?Math.max(0,Math.min(CT_MAX,Math.round(ct.n))):0,u:{}};
+      for(let i=1;i<=CT_MAX;i++){const v=u['u'+i];if(v&&typeof v==='object')o.ct.u['u'+i]={r:v.r==='ok'||v.r==='ng'?v.r:'',ng:str(v.ng).slice(0,500),note:str(v.note).slice(0,500),files:normFiles(v.files)}}}
     if(c.id==='D7'){const vq=x.vq&&typeof x.vq==='object'?x.vq:null,old=Array.isArray(r.chk)?r.chk:[];o.vq={};
       VQ.forEach((_,i)=>{const k='v'+(i+1),v=vq&&vq[k];o.vq[k]=['y','n','na'].includes(v)&&!(i===0&&v==='na')?v:''});
       if(!vq){if(old[2])o.vq.v2='y';if(old[0]&&old[1])o.vq.v6='y'}}
@@ -847,6 +897,7 @@ function rLight(){const f=facts(S),o=pd(S.meta.opened);
     if(x.status==='done'&&pd(x.done))ft=`<span class="${t&&t.late?'t-bad':'t-ok'}">Completed ${esc(fmt(x.done))}${o?` (day ${diff(o,pd(x.done))})`:''}${t&&t.late?', late':''}</span>`;
     else if(t)ft=`<span class="${t.late?'t-bad':'muted'}">Target: day ${t.days} (${esc(fmt(iso(t.due)))})${t.late?', overdue':''}</span>`;
     if(c.id==='D7'&&x.status!=='done')ft+=`<span class="muted">${ft?' · ':''}Verification ${vqState(x).answered}/7</span>`;
+    if(c.id==='D6'&&x.ct.n){const t=ctState(x);ft+=`<span class="${t.ng.length?'t-bad':'muted'}">${ft?' · ':''}Tracking ${t.ok}/${t.n} OK${t.ng.length?`, ${t.ng.length} NG`:''}</span>`}
     const ovr=x.status==='done'&&x.override;
     if(ovr)ft+=`<span class="t-warn"> · Exception: ${plural(x.override.issues.length||1,'open issue')}</span>`;
     const stateTxt=ovr?'complete, with an exception':ST[x.status].toLowerCase();
@@ -922,6 +973,11 @@ function checksFor(S){const w=[],d=S.d,add=(lv,id,t,go,nogate,short,reopen)=>w.p
     if(d.D6.status==='done'&&corr){add('warn','D6',`${a.id} is still ${st}, but D6 is marked complete.`,'a'+i,false,sh,'D6');flagged.add(i);return}
     if(d.D6.status==='done'&&a.type===TYPES[0]){add('warn','D6',`${a.id} (containment) is still ${st}. Remove containment only after validation.`,'a'+i,false,sh,'D6');flagged.add(i);return}
     if(d.D7.status==='done'&&a.type===TYPES[3]){add('warn','D7',`${a.id} (preventive) is still ${st}, but D7 is marked complete.`,'a'+i,false,sh,'D7');flagged.add(i)}});
+  if(d.D6.status!=='todo'){const t=ctState(d.D6);
+    if(!t.n)add('info','D6','Set how many units to verify in countermeasure tracking.','',true);
+    t.ng.forEach(i=>{add('bad','D6',`Unit ${i} is NG: the countermeasure did not hold for it.`,'',false,`Unit ${i} is NG.`);
+      if(!d.D6.ct.u['u'+i].ng.trim())add('warn','D6',`Unit ${i} is NG but what was wrong is not written.`,'',false,`Unit ${i} (NG) has no description.`)});
+    if(t.open)add(done('D6')?'warn':'info','D6',`${plural(t.open,'unit')} of ${t.n} not checked yet in countermeasure tracking.`,'',!done('D6'),`${plural(t.open,'unit')} not checked yet.`)}
   {const v=vqState(d.D7),late=d.D7.status==='done'||d.D8.status!=='todo';
     if(v.back)add('bad','D7','The problem has reoccurred. The root cause or the corrective action did not hold: go back to D4 and D5.','',false,'The problem has reoccurred.');
     if(late&&v.answered<VQ.length)add('bad','D7',`Verification questions answered: ${v.answered} of 7. Do not close before all are answered.`,'',false,`Only ${v.answered} of 7 verification questions are answered.`);
@@ -1003,23 +1059,28 @@ function rDetail(){const c=D[sel],p='d.'+c.id,x=S.d[c.id];
       ${ynTable(VQ.map((t,i)=>({n:i+1,t,path:q+'v'+(i+1),v:x.vq['v'+(i+1)],bad:i===0?'y':'n',noNA:i===0})),['y','n','na'],'Verification and resolution questions')}</div>`}
   if(DACT[c.id])h+=dActs(DACT[c.id]);
   if(AI&&!RO&&(c.id==='D5'||c.id==='D7'))h+=aiBox(c.id==='D5'?'act5':'act7');
+  if(c.id==='D6')h+=rTrack(x);
   h+=rFiles(c.id);
   h+=fld(p+'.key','Card summary (optional)',tx(p+'.key',`Leave empty and the roadmap card and PDF show the ${PRIME_L(c.id)}`,2))+
     (x.key.trim()?`<p class="note" style="margin:-6px 0 0">The roadmap card and the PDF show this summary instead of the ${esc(PRIME_L(c.id))}. ${RO?'':`<button class="linkbtn" data-keyclear="${c.id}">Show the ${esc(PRIME_L(c.id))} instead</button>`}</p>`:'');
   h+=`<div class="row">`+fld(p+'.done','Completed on',inp(p+'.done','date'))+(c.target!=null?fld(p+'.target','Target (days from opening)',inp(p+'.target','number','','min="0"')):'')+`</div>`+
     (x.status!=='done'&&pd(x.prevDone)?`<p class="note" style="margin:0">Previously completed ${esc(fmt(x.prevDone))}. That date comes back if you complete this step again.</p>`:'');
   $('detail').innerHTML=h;fillNames();if(document.querySelector('.fishbone')){growAll();fbWatch()}}
-function rFiles(id){const L=S.d[id].files,can=!RO&&assets;
-  return`<div class="field"><span class="lbl" id="att-h-${id}">Attachments${L.length?' ('+L.length+')':''}</span>`+
-    (L.length?`<ul class="files" aria-labelledby="att-h-${id}">${L.map((f,i)=>`<li><span class="ftype">${esc(fext(f.name).toUpperCase())}</span>
+const attArr=k=>k.includes('.')?ctUnit(+k.split('.u')[1]).files:S.d[k].files;
+const attTouch=k=>k.includes('.')?'d.D6.ct':'d.'+k+'.files';
+const attName=k=>k.includes('.')?'D6 unit '+k.split('.u')[1]:k;
+const attDom=k=>k.replace('.','-');
+function rFiles(id,label){const L=attArr(id),can=!RO&&assets,dk=attDom(id);
+  return`<div class="field"><span class="lbl" id="att-h-${dk}">${label||'Attachments'}${L.length?' ('+L.length+')':''}</span>`+
+    (L.length?`<ul class="files" aria-labelledby="att-h-${dk}">${L.map((f,i)=>`<li><span class="ftype">${esc(fext(f.name).toUpperCase())}</span>
       <span class="fmain"><button class="linkbtn" data-attget="${id}|${i}" title="Download ${esc(f.name)}">${esc(f.name)}</button>
       <span class="note">${fsize(f.size)} · ${uid(f.by)} · ${esc(fmt(f.at.slice(0,10)))}</span></span>
       ${can?`<button class="x" data-attdel="${id}|${i}" aria-label="Remove ${esc(f.name)}">✕</button>`:''}</li>`).join('')}</ul>`
-      :`<p class="note" style="margin:0">No files attached${can?' yet. Add test reports, photos, drawings or the customer’s documents as evidence.':'.'}</p>`)+
-    (can?`<div class="aibar"><button class="btn small" data-attpick="${id}">+ Attach files</button><input type="file" multiple hidden id="att-in-${id}" data-attadd="${id}" accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg">
-      <span class="note" role="status" id="att-msg-${id}">${esc(attNote[id]||'PDF, Word, Excel, PowerPoint or photos, up to 10 MB each')}</span></div>`:
-      (L.length?`<span class="note" role="status" id="att-msg-${id}">${esc(attNote[id]||'')}</span>`:''))+`</div>`}
-function attSay(id,m){attNote[id]=m;const n=$('att-msg-'+id);if(n)n.textContent=m||'PDF, Word, Excel, PowerPoint or photos, up to 10 MB each'}
+      :`<p class="note" style="margin:0">No files attached${can?(label?' yet.':' yet. Add test reports, photos, drawings or the customer’s documents as evidence.'):'.'}</p>`)+
+    (can?`<div class="aibar"><button class="btn small" data-attpick="${id}">+ Attach files</button><input type="file" multiple hidden id="att-in-${dk}" data-attadd="${id}" accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg">
+      <span class="note" role="status" id="att-msg-${dk}">${esc(attNote[id]||'PDF, Word, Excel, PowerPoint or photos, up to 10 MB each')}</span></div>`:
+      (L.length?`<span class="note" role="status" id="att-msg-${dk}">${esc(attNote[id]||'')}</span>`:''))+`</div>`}
+function attSay(id,m){attNote[id]=m;const n=$('att-msg-'+attDom(id));if(n)n.textContent=m||'PDF, Word, Excel, PowerPoint or photos, up to 10 MB each'}
 const attErr=c=>c==='too_large'?'it is too large to store.':c==='quota_or_state'?'storage for this report is full. Remove files you no longer need.':
   c==='rate_limited'?'too many uploads at once. Wait a moment and try again.':c==='upstream_auth'?'your sign-in has expired. Reload the page.':
   c==='not_granted'||c==='capability_disabled'?'attaching files is not available here.':'it could not be uploaded. Try again.';
@@ -1027,7 +1088,7 @@ const toB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(St
 function fromB64(t){const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function attAdd(id,list){const rid=openId,bad=[];let n=0;
   for(const f of list){const x=fext(f.name);
-    if(S.d[id].files.length>=ATT_N){bad.push(`A step holds up to ${ATT_N} files.`);break}
+    if(attArr(id).length>=ATT_N){bad.push(`Up to ${ATT_N} files can be attached here.`);break}
     if(['doc','xls','ppt'].includes(x)){bad.push(`${f.name}: save it as .${x}x first. The older Office format cannot be attached.`);continue}
     if(!ATT_OK[x]){bad.push(`${f.name}: only PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx) and photos can be attached.`);continue}
     if(!f.size){bad.push(`${f.name} is empty.`);continue}
@@ -1035,13 +1096,13 @@ async function attAdd(id,list){const rid=openId,bad=[];let n=0;
     attSay(id,`Uploading ${f.name}…`);
     try{const raw=ATT_RAW[x],r=raw?await assets.upload(f,{type:ATT_OK[x]}):await assets.upload(new Blob([await toB64(f)],{type:'text/plain'}),{type:'text/plain'});
       if(openId!==rid||!S){try{await assets.delete(r.id)}catch(e){}return}
-      S.d[id].files.push({id:r.id,name:f.name.slice(0,200),size:f.size,enc:raw?'raw':'b64',at:new Date().toISOString(),by:myId||''});touch('d.'+id+'.files');
-      logEv(`File ${f.name} attached to ${id}`);n++}
+      attArr(id).push({id:r.id,name:f.name.slice(0,200),size:f.size,enc:raw?'raw':'b64',at:new Date().toISOString(),by:myId||''});touch(attTouch(id));
+      logEv(`File ${f.name} attached to ${attName(id)}`);n++}
     catch(e){bad.push(`${f.name}: ${attErr(e&&e.code)}`)}}
   if(openId!==rid||!S)return;
   attNote[id]=[n?`${plural(n,'file')} attached.`:'',...bad].filter(Boolean).join(' ');
-  if(D[sel].id===id){rDetail();rLight();lock()}rHist();fillNames()}
-async function attGet(id,i,btn){const f=S.d[id].files[i];if(!f)return;btn.disabled=true;attSay(id,`Preparing ${f.name}…`);
+  if(D[sel].id===id.split('.')[0]){rDetail();rLight();lock()}rHist();fillNames()}
+async function attGet(id,i,btn){const f=attArr(id)[i];if(!f)return;btn.disabled=true;attSay(id,`Preparing ${f.name}…`);
   try{let b;
     if(assets&&assets.blobOf)b=await assets.blobOf(f.id);
     else{const r=await fetch('/_blob/'+encodeURIComponent(f.id));if(!r.ok)throw{code:r.status===404?'gone':'fetch'};b=await r.blob()}
@@ -1092,7 +1153,7 @@ function openAction(i){const a=S.actions[i];if(!a)return;const id=ownerStep(a);
   const f=$(dfid('actions.'+i+'.text'));if(f)f.focus({preventScroll:true})}
 const focusAdd=()=>{const b=document.querySelector('[data-addtype]');if(b)b.focus()};
 
-function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#v-report .ynb,#v-report .cmark,#v-report .fbadd,#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
+function lock(){growAll();if(!RO)return;document.querySelectorAll('#v-report input,#v-report textarea:not(#sumtext),#v-report select,#v-report [data-st],#v-report [data-addtype],#v-report [data-reopen],#v-report .x,#v-report .ynb,#v-report .cmark,#v-report .fbadd,#v-report [data-ctr],#v-report [data-ctn],#b-addteam,#b-del').forEach(e=>{e.disabled=true})}
 /* full redraw that keeps the caret where the person is typing */
 function rReport(){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart,se=a&&a.selectionEnd;
   rMeta();rHead();rDetail();rActs();rLight();rHist();rAI();lock();fillNames();
@@ -1142,6 +1203,8 @@ async function xlsxReport(r){await lib('xlsx');const f=facts(r),m=r.meta,wb=XLSX
   XLSX.utils.book_append_sheet(wb,sheet([['ID','Type','Action','Owner','Due','Status','Overdue'],
     ...r.actions.map(a=>[a.id,a.type,a.text,a.owner,a.due,ASTAT.find(s=>s[0]===a.status)[1],overdue(a)?'Yes':''])],[8,22,60,18,13,13,9]),'Actions');
   XLSX.utils.book_append_sheet(wb,sheet([['Verification question','Answer'],...VQ.map((t,i)=>[t,PQT[r.d.D7.vq['v'+(i+1)]]])],[64,14]),'D7 Verification');
+  {const x=r.d.D6,t=ctState(x);if(t.n)XLSX.utils.book_append_sheet(wb,sheet([['Unit','Result','What was NG','Notes','Check result files'],...Array.from({length:t.n},(_,j)=>{const u=x.ct.u['u'+(j+1)]||{r:'',ng:'',note:'',files:[]};
+    return[j+1,u.r==='ok'?'OK':u.r==='ng'?'NG':'Not checked',u.ng,u.note,u.files.map(f=>f.name).join(', ')]})],[8,12,40,30,40]),'D6 Tracking')}
   const ck=checksFor(r);
   XLSX.utils.book_append_sheet(wb,sheet([['Step','Level','Finding'],...(ck.length?ck.map(([lv,id,t])=>[id,CLAB[lv],t]):[['','',clearText(r)]])],[8,8,80]),'Quality check');
   XLSX.utils.book_append_sheet(wb,sheet([['Time','By','Change'],...r.log.slice().reverse().map(l=>{const d=new Date(l.t);return[isNaN(d)?l.t:d.toLocaleString('en-GB'),nm[l.by]||'',l.m]})],[22,24,50]),'History');
@@ -1175,6 +1238,9 @@ function pdfBlocks(r,nm){const f=facts(r),m=r.meta,o=pd(m.opened),B=[],e=esc,v=s
       {const fl=fbList(x);if(fl.length)h+=`<table style="margin-top:6px"><tr><th colspan="2">Fishbone, 4M 1E (◉ most likely, ✕ ruled out)</th></tr>${FB.map(([k,l])=>{const it=x.fb[k].filter(i=>i.t.trim());return it.length?`<tr><th style="width:90px">${l}</th><td>${it.map(i=>(i.s==='likely'?'<b>◉ ':i.s==='out'?'<s>✕ ':'')+e(i.t.trim())+(i.s==='likely'?'</b>':i.s==='out'?'</s>':'')).join('<br>')}</td></tr>`:''}).join('')}</table>`;
         fl.filter(i=>i.on).forEach(i=>{h+=`<table style="margin-top:6px"><tr><th colspan="2">5-Why for ${e(i.l)} cause: ${e(i.t)}</th></tr>${FBW.filter(w=>i.w[w].trim()).map(w=>`<tr><th style="width:60px">Why ${w.slice(1)}</th><td>${e(i.w[w])}</td></tr>`).join('')}</table>`})}
       st.nos.forEach(i=>{const w=x.nw['q'+(i+1)];h+=`<table style="margin-top:6px"><tr><th colspan="2">5-Why for question ${i+1}: ${e(PQ[i])}</th></tr>${[1,2,3,4,5].filter(n=>w['w'+n].trim()).map(n=>`<tr><th style="width:60px">Why ${n}</th><td>${e(w['w'+n])}</td></tr>`).join('')||'<tr><td colspan="2">Not filled in</td></tr>'}</table>`})}
+    if(c.id==='D6'&&x.ct.n){const t=ctState(x);
+      h+=`<table style="margin-top:6px"><tr><th colspan="4">Countermeasure tracking: ${t.n} units, OK ${t.ok}, NG ${t.ng.length}, not checked ${t.open}</th></tr><tr><th style="width:44px">Unit</th><th style="width:64px">Result</th><th>NG / notes</th><th>Check result files</th></tr>${Array.from({length:t.n},(_,j)=>{const u=x.ct.u['u'+(j+1)]||{r:'',ng:'',note:'',files:[]};
+        return`<tr><td>${j+1}</td><td class="${u.r==='ng'?'late':u.r==='ok'?'done':'todo'}">${u.r==='ok'?'OK':u.r==='ng'?'NG':'Not checked'}</td><td>${[u.ng,u.note].filter(z=>z&&z.trim()).map(e).join('<br>')}</td><td>${u.files.map(f=>e(f.name)).join('<br>')}</td></tr>`}).join('')}</table>`}
     if(c.id==='D7')h+=`<table style="margin-top:6px"><tr><th style="width:24px">#</th><th>Verification and resolution question (${vqState(x).answered}/7 answered)</th><th style="width:80px">Answer</th></tr>${VQ.map((t,i)=>{const a=x.vq['v'+(i+1)],bad=i===0?a==='y':a==='n';return`<tr><td>${i+1}</td><td>${e(t)}</td><td class="${bad?'late':a?'done':'todo'}">${PQT[a]}</td></tr>`}).join('')}</table>`;
     B.push(h)});
   const AH=`<tr><th style="width:42px">ID</th><th style="width:108px">Type</th><th>Action</th><th style="width:90px">Owner</th><th style="width:78px">Due</th><th style="width:70px">Status</th></tr>`;
@@ -1368,7 +1434,7 @@ function rDash(){
 const rTop=()=>topView==='list'?rList():rDash();
 function route(){flush();const h=location.hash.slice(1),id=h.startsWith('r-')?h.slice(2):null;
   if(!id)topView=h==='list'?'list':'dash';
-  if(id!==openId){aiReset();attNote={};pending.clear();S=null;gate=null;openId=id;hideToast();saveNote('');banner('r-note','');$('sumbox').hidden=true;$('r-xmsg').textContent=''}
+  if(id!==openId){aiReset();attNote={};ctSel=1;pending.clear();S=null;gate=null;openId=id;hideToast();saveNote('');banner('r-note','');$('sumbox').hidden=true;$('r-xmsg').textContent=''}
   show()}
 function show(){
   if(openId){const r=reports[openId];
@@ -1399,7 +1465,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
   const isStat=b.startsWith('actions.')&&b.endsWith('.status');
   if(isStat){const a=S.actions[+b.split('.')[1]];if(a)logEv(`Action ${a.id} → ${ASTAT.find(s=>s[0]===v)[1]}`)}
   if(/^actions\.\d+\.type$/.test(b)){const i=+b.split('.')[1];typeBefore={i,prev:S.actions[i].type}}
-  setP(b,v);touch(b.startsWith('d.D4.fb.')?'d.D4.fb':b);
+  setP(b,v);touch(b.startsWith('d.D4.fb.')?'d.D4.fb':b.startsWith('d.D6.ct.')?'d.D6.ct':b);
   if(/^d\.D4\.fb\.\w+\.\d+\.w\./.test(b)){const[,,,k,i]=b.split('.'),it=S.d.D4.fb[k][+i],btn=document.querySelector(`[data-fb5w="${k}|${i}"]`);
     if(btn&&it){btn.textContent=`5-Why ${fbWhyN(it)}/5 \u2193`;btn.classList.toggle('due',fbNeeds(it))}}
   /* the same field can be on screen twice (an action in its discipline and in the table): keep both copies in step */
@@ -1411,6 +1477,11 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='so
 let typeBefore=null;
 /* "Complete with exception" stays off until a reason is typed */
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.fbrow)t.dataset.was=t.value});
+document.addEventListener('change',e=>{if(e.target.id!=='ct-n'||!S||RO)return;ctCount(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.target.id==='ct-n'&&e.key==='Enter'){e.preventDefault();ctCount(e.target.value)}});
+function ctCount(v){const n=Math.max(0,Math.min(CT_MAX,Math.round(Number(v)||0)));if(n===S.d.D6.ct.n){const i=$('ct-n');if(i)i.value=n||'';return}
+  const was=S.d.D6.ct.n;S.d.D6.ct.n=n;touch('d.D6.ct');logEv(`D6 tracking set to ${plural(n,'unit')}`);rDetail();rChecks();rLight();lock();const i=$('ct-n');if(i)i.focus();
+  if(n<was&&Object.keys(S.d.D6.ct.u).some(k=>+k.slice(1)>n&&(S.d.D6.ct.u[k].r||S.d.D6.ct.u[k].files.length)))showToast(`Units above ${n} are hidden, not deleted.`,()=>{S.d.D6.ct.n=was;touch('d.D6.ct');rDetail();rChecks();rLight();lock()})}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO||!S)return;const[k,i]=t.dataset.fbrow.split('|');fbSync(k,+i,t.dataset.was);t.dataset.was=t.value});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.fbrow||RO)return;const[k,i]=t.dataset.fbrow.split('|'),n=+i;
   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!t.value.trim())return;fbSync(k,n,t.dataset.was);fbAdd(k,n+1)}
@@ -1440,6 +1511,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(!S)return;
   if(t.id==='b-pdf'){exportRun('pdf',t);return}
   if(ds.ai){aiGo(ds.ai);return}
+  if(ds.ctn){if(RO)return;ctCount(ds.ctn);return}
+  if(ds.ctu){ctSel=+ds.ctu;rDetail();lock();const b=document.querySelector(`.ctc[data-ctu="${ctSel}"]`);if(b)b.focus({preventScroll:true});return}
+  if(ds.ctr){if(RO)return;const[i,r]=ds.ctr.split('|'),u=ctUnit(+i);u.r=u.r===r?'':r;touch('d.D6.ct');logEv(`D6 unit ${i}: ${u.r?u.r.toUpperCase():'not checked'}`);
+    rDetail();rChecks();rLight();rHist();lock();fillNames();
+    if(u.r==='ng'){const n=$(fid('d.D6.ct.u.u'+i+'.ng'));if(n)n.focus()}else{const b=document.querySelector(`[data-ctr="${i}|${r}"]`);if(b)b.focus()}return}
   if(ds.fbadd){if(RO)return;fbAdd(ds.fbadd);return}
   if(ds.fb5w){const[k,i]=ds.fb5w.split('|'),it=S.d.D4.fb[k][+i];if(!it)return;
     if(!it.on&&!RO)fbSync(k,+i,'');
@@ -1467,11 +1543,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(ds.editno){metaOpen=true;rHead();const n=$(fid('meta.no'));if(n){n.focus();n.select()}return}
   if(ds.keyclear){if(RO)return;const id=ds.keyclear,was=S.d[id].key;S.d[id].key='';touch('d.'+id+'.key');rDetail();rLight();lock();
     showToast(`The ${id} card now shows the ${PRIME_L(id)}.`,()=>{S.d[id].key=was;touch('d.'+id+'.key');rDetail();rLight();lock()});return}
-  if(ds.attpick){const n=$('att-in-'+ds.attpick);if(n)n.click();return}
+  if(ds.attpick){const n=$('att-in-'+attDom(ds.attpick));if(n)n.click();return}
   if(ds.attget){const[id,i]=ds.attget.split('|');attGet(id,+i,t);return}
-  if(ds.attdel){if(RO)return;const[id,i]=ds.attdel.split('|'),f=S.d[id].files[+i];if(!f)return;
+  if(ds.attdel){if(RO)return;const[id,i]=ds.attdel.split('|'),f=attArr(id)[+i];if(!f)return;
     if(!ds.arm){ds.arm='1';t.textContent='Remove file?';t.classList.add('armed');t._tm=setTimeout(()=>{delete ds.arm;t.textContent='✕';t.classList.remove('armed')},4000);return}
-    clearTimeout(t._tm);S.d[id].files.splice(+i,1);touch('d.'+id+'.files');logEv(`File ${f.name} removed from ${id}`);attNote[id]=`${f.name} removed.`;
+    clearTimeout(t._tm);attArr(id).splice(+i,1);touch(attTouch(id));logEv(`File ${f.name} removed from ${attName(id)}`);attNote[id]=`${f.name} removed.`;
     rDetail();rLight();lock();rHist();fillNames();if(assets)assets.delete(f.id).catch(()=>{});return}
   if(t.id==='b-tr'){if(aiS.tr&&!aiRun&&aiS.tr.text){delete aiS.tr;$('sumtext').value=summary();trBtn();return}aiGo('tr');return}
   if(ds.aiuse){const s2=aiS.d2;if(!s2||!s2.text||RO)return;const was=S.d.D2.f.statement;S.d.D2.f.statement=s2.text;touch('d.D2.f.statement');delete aiS.d2;rDetail();rChecks();lock();
@@ -1582,6 +1658,8 @@ function summary(){const m=S.meta,L=[];
       st.nos.forEach(i=>{L.push(`  Q${i+1} No: ${PQ[i]}`);[1,2,3,4,5].forEach(n=>{const v=x.nw['q'+(i+1)]['w'+n].trim();if(v)L.push(`    Why ${n}: ${v}`)})});
       const fl=fbList(x);if(fl.length){L.push('  Fishbone (4M 1E):');fl.forEach(i=>{L.push(`    ${i.l}: ${i.t}${i.s==='likely'?' (most likely)':i.s==='out'?' (ruled out)':''}`);
         if(i.on)FBW.forEach((w,n)=>{if(i.w[w].trim())L.push(`      Why ${n+1}: ${i.w[w].trim()}`)})})}}
+    if(c.id==='D6'&&x.ct.n){const t=ctState(x);L.push(`  Countermeasure tracking: ${t.n} units, OK ${t.ok}, NG ${t.ng.length}, not checked ${t.open}`);
+      t.ng.forEach(i=>L.push(`    Unit ${i} NG: ${x.ct.u['u'+i].ng.trim()||'-'}`))}
     if(c.id==='D7')VQ.forEach((t,i)=>L.push(`  ${i+1}. ${t} ${PQT[x.vq['v'+(i+1)]]}`));L.push('')});
   L.push('Actions');S.actions.forEach(a=>L.push(`  ${a.id} [${ASTAT.find(s=>s[0]===a.status)[1]}${overdue(a)?', overdue':''}] ${a.type}: ${a.text} | ${a.owner||'-'} | due ${fmt(a.due)||'-'}`));
   return L.join('\n')}
